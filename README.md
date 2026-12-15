@@ -41,9 +41,9 @@ Under **Settings → Performance**, choose when eligible background tabs can unl
 
 ## Save media and follow downloads
 
-Right-click supported public media and choose **Save media**. Pick MP3 for audio or MP4 for video. For a supported playlist, choose **Entire playlist or Mix** and then the format. A Mix uses matching items in the loaded queue, so expand the list first. Only save media you have permission to download.
+Right-click supported public media and choose **Save media**. Pick MP3 for audio or MP4 for video. On a YouTube page or link with a playlist ID in the URL, choose **Entire playlist or Mix** and then the format. A Mix uses matching items in the loaded queue, so expand the list first. Only save media you have permission to download.
 
-**Ctrl+J** opens Downloads. Follow the current track, conversion status and verified file count. Canceling leaves completed files in place. Media entries last for this session. The first conversion asks before installing optional media tools. Sign-in-only media, protected streams and live broadcasts are unsupported.
+**Ctrl+J** opens Downloads. Follow the current track, conversion status and verified file count. Raven runs one media export at a time. Canceling leaves completed files in place. Media entries last for this session. The first conversion asks before installing optional media tools. Sign-in-only media, protected streams and live broadcasts are unsupported.
 
 <details>
 <summary>See a playlist transfer and the equalizer</summary>
