@@ -1,43 +1,63 @@
-<p align="center"><img width="86" alt="Raven wing" src="images/wing.png"></p>
+<p align="center"><img width="84" alt="Raven wing" src="images/wing.png"></p>
 <h1 align="center">Raven for Windows</h1>
-<p align="center">A desktop browser with a tray player, a built-in blocker and tabs that sleep when you step away.</p>
+<p align="center">Keep a video playing while you work, send music to the tray and let idle tabs sleep.</p>
 <p align="center"><b><a href="https://github.com/nothoov/Raven/releases/latest/download/Raven-Setup-x64.exe">Download Raven Setup for Windows x64</a></b> &nbsp; · &nbsp; <a href="https://github.com/nothoov/Raven/releases/latest">Release notes</a> &nbsp; · &nbsp; <a href="https://discord.gg/89YeTh3zgB">Get help on Discord</a></p>
 
-![Raven Home with horizontal tabs, a Moonrise background and shortcut tiles](images/home.png)
+![Raven Home with named tab groups, shortcuts and the Moonrise wallpaper](images/home.png)
 
 ## Install Raven
 
-1. On a 64-bit Windows PC with .NET Framework 4.8, [download Raven-Setup-x64.exe](https://github.com/nothoov/Raven/releases/latest/download/Raven-Setup-x64.exe).
-2. Run Setup and choose whether you want a desktop shortcut. **Install Raven** downloads the browser, verifies the signed package and installs it for your Windows account. Allow several GB of free space for installation and updates.
-3. Choose **Finish** and open Raven from Start. Setup leaves your default browser unchanged.
+1. On a 64-bit Windows PC with .NET Framework 4.8, [download Raven Setup](https://github.com/nothoov/Raven/releases/latest/download/Raven-Setup-x64.exe).
+2. Run **Raven-Setup-x64.exe** and choose whether you want a desktop shortcut. Select **Install Raven**. Setup downloads and verifies the browser for your Windows account. Allow several GB of free space for installation and updates.
+3. Choose **Finish** and open Raven from Start. Your default browser stays the same.
 
-For an offline install, put the matching `Raven-<version>-win64.zip` beside the setup file. Leave it zipped. Both files must come from the [same release](https://github.com/nothoov/Raven/releases). To repair Raven, exit it from the tray and run the current installer again. To remove it, use **Windows Settings → Apps → Installed apps → Raven**. Your browsing profile stays on the PC.
-
-## Listen with the window closed
-
-Play something in a regular window. Close the window and choose **Keep playing**. The mini player controls the audio tab while other eligible tabs sleep. Close the player with **X** to send it to the Windows tray. Click the wing to bring it back, or right-click for playback controls and **Exit**.
-
-<p align="center"><img src="images/keep-playing.png" width="443" alt="Choose whether to keep playing and remember your choice"> &nbsp; <img src="images/player.png" width="361" alt="Raven Player with previous, pause, next and open browser controls"></p>
-
-**Remember my choice** skips the prompt next time. To change your mind, open **Settings → System → When closing Raven while audio is playing**. Keep the music tab open. Closing that tab or choosing Exit stops playback. Private windows and windows sharing a microphone, camera or screen stay out of this mode.
-
-## Make it yours
-
-| Control | What you can do |
-| --- | --- |
-| **New tab → Customize** | Pick a landscape or a photo on your PC. Set your theme, clock and shortcuts. Opt into resume for supported videos of 10 minutes or more. |
-| **Settings → Performance** | Choose when inactive tabs can unload. Balanced waits 15 minutes, Maximum 2 minutes and Moderate 60 minutes. Add sites that should always stay active. |
-| **Shield** | See what Raven Guard blocked, pause it for a site or limit third-party cookies. Some sign-ins depend on these cookies. Reload after changing the setting. |
-| **Waveform** | Adjust playback gain and five equalizer bands on supported media. The music note opens the mini player. |
-| **Queue** | Paste direct file links and start up to five transfers at once. Open Downloads with **Ctrl+J**. |
-| **Right-click → Save media with Raven** | Save permitted public videos or supported playlists as MP4 or MP3. The first conversion asks before downloading optional tools. Access restrictions and changing site layouts can limit availability. |
+**Coming from 0.3.2?** Exit Raven from the tray and run the latest installer to refresh the launcher, updater and browser together. Your profile stays on this PC. Check the installed version at **raven://settings/help**.
 
 <details>
-<summary>See the wallpaper picker, equalizer and Windows installer</summary>
+<summary>Setup, offline installation and removal</summary>
 
-![Choose a wallpaper, shortcuts, clock and video preferences](images/customize.png)
-<p align="center"><img src="images/equalizer.png" width="300" alt="Raven audio controls and equalizer"> &nbsp; <img src="images/setup.png" width="494" alt="Raven Setup with an optional desktop shortcut"></p>
+![Raven Setup for Windows x64 with an optional desktop shortcut](images/setup.png)
+
+For an offline install, put the matching `Raven-<version>-win64.zip` beside Setup. Leave it zipped. Both files must come from the [same release](https://github.com/nothoov/Raven/releases). To repair an installation, exit Raven from the tray and run Setup again. To remove it, use **Windows Settings → Apps → Installed apps → Raven**. Your profile stays on the PC.
 </details>
+
+## Switch between music and video
+
+Open the music note in the toolbar while a regular tab is playing. Adjust the **Volume** slider, or choose **Video** to watch a supported video above the controls. **Compact** returns to the small player. The waveform button opens audio boost and a five-band equalizer. Switch the equalizer off to compare the sound without losing your settings.
+
+<p align="center"><img src="images/player.png" width="366" alt="Compact Raven Player with volume slider"> &nbsp; <img src="images/video.png" width="366" alt="Raven Player showing the same track with video"></p>
+
+Close the browser window and choose **Keep playing** to let other eligible tabs sleep. Close the mini player with **X** to send it to the Windows tray. Click the wing to bring it back or right-click for playback controls and **Exit Raven**.
+
+Keep the source tab open. Closing that tab or exiting Raven ends playback. Private windows and windows capturing the microphone, camera or screen stay out of this mode. Change a remembered choice under **Settings → System → When closing Raven while audio is playing**.
+
+## Protect a site and manage tabs
+
+The shield opens **Raven Guard**. Check how many requests were blocked on the page, pause protection for that site or limit third-party cookies across protected sites. Reload after a change. Some sign-ins need third-party cookies.
+
+![Raven Guard with a per-site switch and a live blocked request count on a demo site](images/guard.png)
+
+Under **Settings → Performance**, choose when eligible background tabs can unload. Balanced waits 15 minutes, Maximum waits 2 minutes and Moderate waits 60 minutes. You can keep selected sites active. Memory use varies with the sites, extensions, video quality and graphics hardware.
+
+## Save media and follow downloads
+
+Right-click supported public media and choose **Save media**. Pick MP3 for audio or MP4 for video. For a supported playlist, choose **Entire playlist or Mix** and then the format. A Mix uses matching items in the loaded queue, so expand the list first. Only save media you have permission to download.
+
+**Ctrl+J** opens Downloads. Follow the current track, conversion status and verified file count. Canceling leaves completed files in place. Media entries last for this session. The first conversion asks before installing optional media tools. Sign-in-only media, protected streams and live broadcasts are unsupported.
+
+<details>
+<summary>See a playlist transfer and the equalizer</summary>
+
+![Raven Downloads showing progress on a sample six-track playlist](images/downloads.png)
+
+<img width="376" src="images/equalizer.png" alt="Equalizer bypass, five frequency controls and audio boost">
+</details>
+
+## Bring your bookmarks and history
+
+Open **Settings → Profile and accounts → Import bookmarks and settings**. Choose a detected Brave, Chrome, Edge or Firefox profile and the supported data to copy. If there is no compatible profile, export bookmarks as HTML from the other browser and import that file. Encrypted browser databases may require export. Passwords use the separate password manager import. This process leaves existing sign-in sessions in the original browser.
+
+Use **Customize** on a new tab to choose a wallpaper or local photo, change the clock and shortcuts, or opt into resume for supported videos of at least ten minutes. **Queue** accepts direct file links and runs up to five transfers at once.
 
 ## Updates and verification
 
