@@ -8,6 +8,55 @@ import { css } from '//resources/lit/v3_0/lit.rollup.js'
 import type { PropertyValues } from '//resources/lit/v3_0/lit.rollup.js'
 
 import { SettingsAboutPageElement } from '../about_page/about_page.js'
+import { sendWithPromise } from 'chrome://resources/js/cr.js'
+
+// Never initiate a second check from Settings. The process-wide checker also
+// keeps skipped releases available here for an explicit download.
+const ravenReleaseStatus = async (host: HTMLElement, installed: string) => {
+  host.setAttribute('role', 'status')
+  for (let retry = 0; retry < 17; ++retry) {
+    let result: string
+    try {
+      result = await sendWithPromise<string>('getRavenReleaseStatus')
+    } catch {
+      break
+    }
+    if (result === 'checking') {
+      host.textContent = 'Checking for updates…'
+      await new Promise<void>(resolve => window.setTimeout(resolve, 1000))
+      continue
+    }
+    if (result === 'current') {
+      host.textContent = 'Raven is up to date.'
+      return
+    }
+    if (result === 'disabled') {
+      host.textContent = 'Automatic update checks are disabled for this session.'
+      return
+    }
+    const valid = (s: string) =>
+      /^(?:0|[1-9][0-9]{0,9})(?:\.(?:0|[1-9][0-9]{0,9})){2}$/.test(s) &&
+      s.split('.').every(n => Number(n) <= 4294967295)
+    if (valid(installed) && valid(result)) {
+      const previous = installed.split('.').map(Number)
+      const next = result.split('.').map(Number)
+      const diff = next.findIndex((n, i) => n !== previous[i])
+      if (diff >= 0 && next[diff] > previous[diff]) {
+        const download = document.createElement('a')
+        download.id = 'raven-download-release'
+        download.target = '_blank'
+        download.rel = 'noopener noreferrer'
+        download.href = 'https://github.com/nothoov/Raven/releases/download/v' +
+            result + '/Raven-' + result + '-Setup-x64.exe'
+        download.textContent = 'Download for Windows'
+        host.replaceChildren('Raven ' + result + ' is available. ', download)
+        return
+      }
+    }
+    break
+  }
+  host.textContent = 'Unable to check for updates. Raven will try again next time you start it.'
+}
 
 injectStyle(SettingsAboutPageElement, css`
   .cr-row.first {
@@ -134,7 +183,7 @@ const modifyAboutPage = (root: ShadowRoot) => {
     logo.removeAttribute('srcset')
     logo.src = 'chrome://settings/raven/mark.svg'
   }
-  // Use the real local version page and preserve Chromium's build qualifier.
+  // Product release label. The linked diagnostics page retains engine build details.
   const version = root.querySelector<HTMLElement>('#updateStatusMessage ~ .secondary')
   const parts = version?.textContent?.match(/(\d+\.\d+(?:\.\d+)*)\D+(\d+\.\d+(?:\.\d+)*)(.*)/)
   if (version && parts && !root.querySelector('#release-notes')) {
@@ -143,13 +192,13 @@ const modifyAboutPage = (root: ShadowRoot) => {
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     link.href = 'chrome://version/'
-    link.textContent = 'Raven ' + parts[1] + parts[3]
+    link.textContent = 'Raven ' + parts[1] + ' (Official Release) (64-bit)'
     const engine = document.createElement('div')
     engine.className = 'secondary'
     engine.textContent = 'Engine ' + parts[2]
     const updates = document.createElement('div')
     updates.className = 'raven-update-note'
-    updates.textContent = 'This build requires manual browser updates.'
+    void ravenReleaseStatus(updates, parts[1])
     version.replaceWith(link, engine, updates)
   }
 
@@ -170,6 +219,7 @@ const modifyAboutPage = (root: ShadowRoot) => {
       const links = document.createElement('nav')
       for (const [label, url] of [
         ['Mozilla Public License 2.0', 'https://www.mozilla.org/MPL/2.0/'],
+        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.63'],
         ['Open source credits', 'chrome://credits/'],
         ['Original notices and source', 'chrome://version/#notices'],
       ] as const) {

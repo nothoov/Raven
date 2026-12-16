@@ -172,6 +172,8 @@ void RegisterLocalStatePrefsForMigration(PrefRegistrySimple* registry) {
 }
 
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+  registry->RegisterStringPref("raven.releases.status", "checking");
+  registry->RegisterStringPref("raven.releases.skipped_version", "");
   brave_shields::RegisterPrefsForAdBlockService(registry);
   // `kStatsReportingEnabled` is the user/policy-facing opt-in for anonymous
   // usage pings. It is read by other systems (privacy settings UI, policy

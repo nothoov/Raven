@@ -1205,6 +1205,17 @@ void BraveContentBrowserClient::AppendExtraCommandLineSwitches(
     const base::CommandLine& browser_command_line =
         *base::CommandLine::ForCurrentProcess();
     if (!browser_command_line.HasSwitch(switches::kTestType)) {
+#if BUILDFLAG(IS_WIN)
+      // Raven: check for reclaimable heap slack sooner after a load burst.
+      // User JS flags arrive later. Preserve them and site-specific flags.
+      if (!browser_command_line.HasSwitch(blink::switches::kJavaScriptFlags) &&
+          !command_line->HasSwitch(blink::switches::kJavaScriptFlags)) {
+        command_line->AppendSwitchASCII(
+            blink::switches::kJavaScriptFlags,
+            "--gc-memory-reducer-start-delay-ms=6000 "
+            "--memory-reducer-delay-ms=4000");
+      }
+#endif
       if (command_line->HasSwitch(switches::kEnableIsolatedWebAppsInRenderer)) {
         command_line->RemoveSwitch(switches::kEnableIsolatedWebAppsInRenderer);
       }

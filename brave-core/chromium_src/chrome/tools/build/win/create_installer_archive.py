@@ -52,7 +52,7 @@ def CopyAllFilesToStagingDir(
         'RavenMedia/RavenMedia.exe': '739a32108085a26d53261aaf538829a45c88a814889c4188e19f9e13d8cd4dd5',
         'RavenMedia/RavenQuickSave.exe': '6437b5a2e854766d4dc053d40d55f136298f580cd54275c2313df750186b7961',
         'RavenMedia/guard/audio.js': '9e0efb69349816fe3e6315f15448d5475b99bf377b97365f6af8484c010249b7',
-        'RavenMedia/guard/picker.js': '108224f67ccc775767d1719dd2dcedc4f068a83b25369b2d5e8e4d1d31cfec30',
+        'RavenMedia/guard/picker.js': '2e23bf58dc605561935e29fbe9f6b7e72e0d3b866a4b6f5887a3d4aecdfdfe76',
         'RavenMedia/guard/player.js': '09903bf0763493b8fda64336ae5b426b6c03ed0263fa74d512295bd166168f78',
         'RavenMedia/guard/popup.css': '996478de228170e31a900526e5ef431f085061de98f0dff2609d44aaaa2de513',
         'RavenMedia/guard/popup.html': 'ac464348547d22cdc34901352149057023e46e10e4e5048f22be541448238d27',

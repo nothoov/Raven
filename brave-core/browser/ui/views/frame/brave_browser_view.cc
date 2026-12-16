@@ -4,6 +4,25 @@
  * You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 #include "brave/browser/ui/views/frame/brave_browser_view.h"
+#if BUILDFLAG(IS_WIN)
+#include "base/command_line.h"
+#include "base/json/json_reader.h"
+#include "base/no_destructor.h"
+#include "base/strings/utf_string_conversions.h"
+#include "base/version.h"
+#include "brave/components/version_info/version_info.h"
+#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+#include "components/prefs/pref_service.h"
+#include "net/base/load_flags.h"
+#include "net/base/net_errors.h"
+#include "net/http/http_response_headers.h"
+#include "net/traffic_annotation/network_traffic_annotation.h"
+#include "services/network/public/cpp/resource_request.h"
+#include "services/network/public/cpp/shared_url_loader_factory.h"
+#include "services/network/public/cpp/simple_url_loader.h"
+#include "services/network/public/mojom/url_response_head.mojom.h"
+#include "ui/base/mojom/window_open_disposition.mojom.h"
+#endif
 
 #include <algorithm>
 #include <iterator>
@@ -1423,8 +1442,233 @@ void BraveBrowserView::OnFocusModeToggled(bool enabled) {
   UpdateFocusModeState();
 }
 
+#if BUILDFLAG(IS_WIN)
+namespace {
+
+constexpr char kRavenReleaseStatus[] = "raven.releases.status";
+constexpr char kRavenSkippedVersion[] = "raven.releases.skipped_version";
+constexpr char kRavenLatestRelease[] =
+    "https://api.github.com/repos/nothoov/Raven/releases/latest";
+
+// UI sequence only. The request and notice are shared across all normal
+// windows. Neither remote metadata nor preferences ever supply an arbitrary URL.
+struct RavenReleaseSession {
+  bool queued = false;
+  bool started = false;
+  bool shown = false;
+  std::string version;
+  std::unique_ptr<network::SimpleURLLoader> loader;
+};
+
+RavenReleaseSession& RavenRelease() {
+  static base::NoDestructor<RavenReleaseSession> session;
+  return *session;
+}
+
+std::string RavenSetupName(const std::string& version) {
+  return "Raven-" + version + "-Setup-x64.exe";
+}
+
+std::string RavenSetupURL(const std::string& version) {
+  return "https://github.com/nothoov/Raven/releases/download/v" + version +
+         "/" + RavenSetupName(version);
+}
+
+// Only a canonical stable vMAJOR.MINOR.PATCH release with a published Windows
+// installer qualifies. Equality is literal before GURL can normalize the path.
+std::optional<std::string> RavenPublishedVersion(const base::DictValue& data) {
+  const auto* tag = data.FindString("tag_name");
+  const auto* page = data.FindString("html_url");
+  const auto* assets = data.FindList("assets");
+  if (!tag || !tag->starts_with('v') || tag->size() > 33 || !page || !assets ||
+      data.FindBool("draft").value_or(true) ||
+      data.FindBool("prerelease").value_or(true) ||
+      *page != "https://github.com/nothoov/Raven/releases/tag/" + *tag) {
+    return std::nullopt;
+  }
+  const std::string version = tag->substr(1);
+  const base::Version parsed(version);
+  if (!parsed.IsValid() || parsed.components().size() != 3 ||
+      parsed.GetString() != version) {
+    return std::nullopt;
+  }
+  for (const auto& entry : *assets) {
+    const auto* asset = entry.GetIfDict();
+    if (!asset) {
+      continue;
+    }
+    const auto* name = asset->FindString("name");
+    const auto* url = asset->FindString("browser_download_url");
+    const auto* state = asset->FindString("state");
+    if (name && *name == RavenSetupName(version) &&
+        url && *url == RavenSetupURL(version) && state && *state == "uploaded" &&
+        asset->FindInt("size").value_or(0) > 0) {
+      return version;
+    }
+  }
+  return std::nullopt;
+}
+
+bool RavenRegularWindow(BrowserWindowInterface* browser) {
+  return browser && !browser_shutdown::IsTryingToQuit() &&
+         !browser_shutdown::HasShutdownStarted() && !browser->IsDeleteScheduled() &&
+         browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+         browser->GetProfile()->IsRegularProfile() &&
+         !browser->GetProfile()->IsOffTheRecord() &&
+         !browser->GetProfile()->IsGuestSession();
+}
+
+void RavenOfferRelease(BrowserWindowInterface* browser) {
+  auto& session = RavenRelease();
+  if (session.shown || session.version.empty() || !RavenRegularWindow(browser) ||
+      g_browser_process->local_state()->GetString(kRavenSkippedVersion) ==
+          session.version) {
+    return;
+  }
+  auto* view = BraveBrowserView::GetBrowserViewForBrowser(browser);
+  auto* widget = view ? view->GetWidget() : nullptr;
+  if (!widget || widget->IsClosed() || !widget->IsVisible() ||
+      !widget->IsActive() || widget->IsFullscreen()) {
+    return;
+  }
+  session.shown = true;
+  auto model = ui::DialogModel::Builder()
+      .SetIcon(ui::ImageModel::FromImageSkia(
+          gfx::CreateVectorIcon(kAppMenuColorIcon, 32, 0xffc1afff)))
+      .SetTitle(u"Raven " + base::ASCIIToUTF16(session.version) + u" is available")
+      .AddParagraph(ui::DialogModelLabel(
+          u"Download the Windows installer from GitHub and run it when "
+          u"you're ready. If you skip this release, you can still download "
+          u"it from About Raven."))
+      .AddOkButton(
+          base::BindOnce([](base::WeakPtr<BrowserWindowInterface> window) {
+            if (RavenRegularWindow(window.get())) {
+              window->OpenGURL(GURL(RavenSetupURL(RavenRelease().version)),
+                               ui::mojom::WindowOpenDisposition::kNewForegroundTab);
+            }
+          }, browser->GetWeakPtr()),
+          ui::DialogModel::Button::Params().SetLabel(u"Download"))
+      .AddCancelButton(
+          base::BindOnce([] {
+            if (!browser_shutdown::HasShutdownStarted()) {
+              g_browser_process->local_state()->SetString(
+                  kRavenSkippedVersion, RavenRelease().version);
+            }
+          }),
+          ui::DialogModel::Button::Params().SetLabel(u"Skip"))
+      .SetCloseActionCallback(base::DoNothing())
+      .DisableCloseOnDeactivate()
+      .OverrideDefaultButton(ui::mojom::DialogButton::kNone)
+      .Build();
+  constrained_window::ShowBrowserModal(std::move(model), widget->GetNativeWindow());
+}
+
+void RavenReleaseResponse(std::optional<std::string> body) {
+  auto& session = RavenRelease();
+  auto loader = std::move(session.loader);
+  if (browser_shutdown::HasShutdownStarted() || !g_browser_process) {
+    return;
+  }
+  auto* prefs = g_browser_process->local_state();
+  const auto* response = loader->ResponseInfo();
+  if (!body || loader->NetError() != net::OK || !response || !response->headers ||
+      response->headers->response_code() != 200 ||
+      loader->GetFinalURL() != GURL(kRavenLatestRelease)) {
+    prefs->SetString(kRavenReleaseStatus, "unavailable");
+    return;
+  }
+  auto data = base::JSONReader::ReadDict(*body, base::JSON_PARSE_RFC, 32);
+  auto version = data ? RavenPublishedVersion(*data) : std::nullopt;
+  const base::Version installed(
+      version_info::GetBraveVersionWithoutChromiumMajorVersion());
+  if (!version || !installed.IsValid() || installed.components().size() != 3) {
+    prefs->SetString(kRavenReleaseStatus, "unavailable");
+    return;
+  }
+  if (base::Version(*version) <= installed) {
+    prefs->SetString(kRavenReleaseStatus, "current");
+    return;
+  }
+  session.version = *version;
+  prefs->SetString(kRavenReleaseStatus, session.version);
+  RavenOfferRelease(GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser());
+}
+
+void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
+  auto& session = RavenRelease();
+  session.queued = false;
+  if (browser_shutdown::HasShutdownStarted() || !g_browser_process) {
+    return;
+  }
+  if (!RavenRegularWindow(window.get()) &&
+      !RavenRegularWindow(GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser())) {
+    return;
+  }
+  session.started = true;
+  auto factory = g_browser_process->shared_url_loader_factory();
+  if (!factory) {
+    g_browser_process->local_state()->SetString(kRavenReleaseStatus, "unavailable");
+    return;
+  }
+  constexpr auto annotation = net::DefineNetworkTrafficAnnotation(
+      "raven_public_release_check", R"(
+        semantics {
+          sender: "Raven release checker"
+          description: "Look up the latest public Raven release on GitHub."
+          trigger: "Once on startup with a regular browser window."
+          data: "Fixed public URL. No profile identifiers or browsing data."
+          destination: OTHER
+          destination_other: "GitHub"
+        }
+        policy {
+          cookies_allowed: NO
+          setting: "Disabled when background networking is disabled."
+          policy_exception_justification: "No browser policy for public release checks."
+        })");
+  auto request = std::make_unique<network::ResourceRequest>();
+  request->url = GURL(kRavenLatestRelease);
+  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
+  request->redirect_mode = network::mojom::RedirectMode::kError;
+  request->load_flags = net::LOAD_DISABLE_CACHE;
+  request->headers.SetHeader("Accept", "application/vnd.github+json");
+  session.loader = network::SimpleURLLoader::Create(std::move(request), annotation);
+  session.loader->SetTimeoutDuration(base::Seconds(10));
+  session.loader->DownloadToString(factory.get(), base::BindOnce(&RavenReleaseResponse),
+                                   256 * 1024);
+}
+
+void RavenCheckOnce(BrowserWindowInterface* browser) {
+  if (!RavenRegularWindow(browser)) {
+    return;
+  }
+  auto& session = RavenRelease();
+  if (session.started) {
+    RavenOfferRelease(browser);
+    return;
+  }
+  if (session.queued) {
+    return;
+  }
+  const auto* cmd = base::CommandLine::ForCurrentProcess();
+  if (cmd->HasSwitch("disable-background-networking") || cmd->HasSwitch("headless")) {
+    session.started = true;
+    g_browser_process->local_state()->SetString(kRavenReleaseStatus, "disabled");
+    return;
+  }
+  session.queued = true;
+  g_browser_process->local_state()->SetString(kRavenReleaseStatus, "checking");
+  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE, base::BindOnce(&RavenFetchRelease, browser->GetWeakPtr()),
+      base::Seconds(2));
+}
+}  // namespace
+#endif
+
 void BraveBrowserView::AddedToWidget() {
   BrowserView::AddedToWidget();
+#if BUILDFLAG(IS_WIN)
+  RavenCheckOnce(browser());
+#endif
 
   browser_window_mouse_event_handler_ =
       std::make_unique<BrowserWindowMouseEventHandler>(this);
@@ -1623,6 +1867,11 @@ bool BraveBrowserView::MaybeUpdateSplitView(
 void BraveBrowserView::OnWidgetActivationChanged(views::Widget* widget,
                                                  bool active) {
   BrowserView::OnWidgetActivationChanged(widget, active);
+#if BUILDFLAG(IS_WIN)
+  if (active) {
+    RavenCheckOnce(browser());
+  }
+#endif
 
   // For updating sidebar's item state.
   // As we can activate other window's Talk tab with current window's sidebar
