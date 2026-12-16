@@ -1,0 +1,792 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+@font-face {
+  font-family: 'Raven Manrope';
+  src: url('/raven/manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+
+#root main:has(> .raven-stage) {
+  --inset: clamp(26px, 6.8vw, 300px);
+  --size: clamp(14px, 1.02vw, 34px);
+  --type: 'Raven Manrope', 'Segoe UI Variable', sans-serif;
+  --lavender: #d4c6ff;
+  --glass: #14172d96;
+  --stroke: 1px solid #ffffff35;
+  padding: 0 0 5vh;
+  align-items: stretch;
+  gap: 0;
+  color: #fff;
+  font-family: var(--type);
+  font-size: var(--size);
+}
+
+/* Composite the tint and wallpaper in one paint. A full-window live blur
+   and two independent fixed overlays are expensive on 4K displays. */
+#root {
+  --raven-tint: linear-gradient(90deg,#07091cd9, #080b204d 38%, transparent 64%),
+    linear-gradient(180deg,#0405176b,transparent 18% 76%,#05071c91);
+}
+#root .background-filter { display: none }
+#root .raven-wallpaper {
+  background-position: 57% 40%;
+  background-image: var(--raven-tint), var(--ntp-background);
+}
+#root .raven-stage[data-scene="Custom"] { background-image: var(--raven-tint) }
+
+#root .raven-wallpaper.raven-dusk {
+  /* The moon needs clear sky between it and the top controls. */
+  background-position: 95% top;
+}
+
+#root .raven-icon {
+  display: block;
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  pointer-events: none;
+}
+/* The shared WebUI stylesheet fills unqualified SVG paths. Only these
+   outline glyphs should be hollow. Keep the illustrated news art intact. */
+#root svg.raven-icon,
+#root svg.raven-icon > path {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#root .raven-stage * { box-sizing: border-box }
+#root .raven-stage [hidden] { display: none !important }
+#root .raven-stage {
+    color-scheme: dark;
+    --panel: #1c1d2c;
+    --input: #131420;
+    --ink: #ffffff;
+    --muted: #c2c3d7;
+    --edge: #ffffff35;
+    --hover: #ffffff14;
+    --accent: #aa9fff;
+    --danger: #ffa8ab;
+    --submit: #8b7cfc;
+    --field: #131427ef;
+    --shadow: 0 2px 14px #04061eb3;
+    --outline: #eeefff38;
+    --utility: #131426a8;
+    --light: #c5bbff;
+}
+#root .raven-stage[data-scene="Gaming"] { --light: #83f1ff }
+#root .raven-stage[data-scene="Carnival"] { --light: #ffc8ab }
+#root .raven-stage[data-scene="Vibes"] { --light: #ffc5e3 }
+#root .raven-stage {
+    min-height: 100svh;
+    margin: 0;
+    padding: clamp(18px,4vh,52px) clamp(18px,4vw,90px);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0,1fr);
+    color: white;
+    font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+#root .raven-stage button, #root .raven-stage input, #root .raven-stage select { color: inherit; background: none; border: none; font: inherit; padding: 0; margin: 0 }
+#root .raven-stage button, #root .raven-stage a, #root .raven-stage select, #root .raven-stage input[type="radio"], #root .raven-stage input[type="checkbox"] { cursor: pointer }
+#root .raven-stage button, #root .raven-stage a {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: inherit;
+    border-radius: 9px;
+    font-weight: 550;
+}
+#root .raven-stage button:hover, #root .raven-stage a:hover { background-color: var(--hover) }
+#root .raven-stage :focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+#root .raven-stage svg { width: 18px; height: 18px; stroke-width: 1.8; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; flex: none }
+#root .raven-stage header, #root .raven-stage footer, #root .raven-stage nav, #root .raven-stage #scenes { display: flex; align-items: center; gap: 6px }
+#root .raven-stage header, #root .raven-stage footer { justify-content: space-between; gap: 16px }
+#root .raven-stage h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 700 29px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;
+    letter-spacing: -.055em;
+    text-shadow: var(--shadow);
+}
+#root .raven-stage nav a, #root .raven-stage nav button, #root .raven-stage #scenes button {
+    height: 40px;
+    font-size: 13px;
+    font-weight: 550;
+    text-shadow: 0 1px 5px #050717;
+    padding: 0 12px;
+}
+#root .raven-stage header nav { padding: 3px; border-radius: 14px; background: #080a1c78 }
+#root .raven-stage header nav a:hover, #root .raven-stage #private-window:hover, #root .raven-stage footer nav a:hover { background: #edeaff29 }
+#root .raven-stage #private-window { background: #bcadff24; color: #f9f8ff; border: 1px solid #e1d9ff2b }
+#root .raven-stage .raven-focus {
+    align-self: center;
+    width: min(43vw, 640px);
+    margin-inline-start: clamp(0px,3vw,88px);
+    padding-block: clamp(24px,6vh,88px);
+    min-width: 0;
+}
+#root .raven-stage #clock {
+    text-shadow: var(--shadow);
+    margin-bottom: clamp(20px,3.7vh,46px);
+}
+#root .raven-stage #clock {
+    font: 450 clamp(68px,min(8.5vw,13vh),132px)/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.06em;
+}
+#root .raven-stage #clock .raven-date {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: clamp(15px,1.2vw,20px);
+    font-weight: 500;
+    margin-left: 5px;
+}
+#root .raven-stage #clock .raven-date::before { content: ""; height: 2px; width: 29px; background: var(--light) }
+#root .raven-stage .raven-search .search-container .input-container {
+    display: flex;
+    align-items: center;
+    border-radius: 18px;
+    height: 60px;
+    padding: 0 9px 0 12px;
+    gap: 12px;
+    background: var(--field);
+    color: var(--ink);
+    border: 1px solid var(--outline);
+    box-shadow: 0 8px 32px #0a04273d, inset 0 1px #ffffff08;
+    position: relative;
+    z-index: 1;
+}
+#root .raven-stage .raven-search .search-container .input-container:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+#root .raven-stage .raven-search input[type='text'] { flex: 1; min-width: 0; font-size: 16px; padding: 0 2px 0 14px; border-left: 1px solid var(--edge); outline: none; border-radius: 0 }
+#root .raven-stage .raven-search input[type='text']::placeholder { color: var(--muted); opacity: 1 }
+#root .raven-stage .raven-search .search-button { width: 42px; height: 42px; border-radius: 11px; color: #0e0f19; background: var(--light) }
+#root .raven-stage .raven-search .search-button:hover { background: white }
+#root .raven-stage .raven-search .search-button svg { width: 21px; height: 21px }
+#root .raven-stage #sites {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    margin-top: clamp(18px,3vh,36px);
+    gap: 9px;
+}
+#root .raven-stage .shortcut { min-width: 0; position: relative }
+#root .raven-stage .shortcut > :first-child {
+    width: 100%;
+    height: 48px;
+    gap: 10px;
+    justify-content: flex-start;
+    padding-inline: 12px;
+    font-weight: 550;
+    border-radius: 12px;
+    border: 1px solid #dcddff21;
+    background: #171b30a8;
+    color: white;
+}
+#root .raven-stage .shortcut > :first-child:hover, #root .raven-stage .shortcut:focus-within > :first-child {
+    background: #30344edb;
+    border-color: #e0e3ff50;
+}
+#root .raven-stage .glyph {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    width: 26px;
+    flex: none;
+    background: #faf9ff;
+    border-radius: 8px;
+    color: #4c3997;
+    font-weight: 650;
+}
+#root .raven-stage .glyph img { height: 17px; width: 17px }
+#root .raven-stage #add { background: #10132c6b; border: 1px dashed #dedcff57; color: #eeeaff }
+#root .raven-stage #add:hover { background: #30344edb }
+#root .raven-stage #add .glyph { background: transparent; color: var(--light) }
+#root .raven-stage #add svg { width: 20px; height: 20px }
+#root .raven-stage .caption { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+#root .raven-stage .edit {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    right: 4px;
+    height: 27px;
+    width: 27px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+}
+#root .raven-stage .edit svg { width: 14px; height: 14px }
+#root .raven-stage .edit:hover { background: var(--input) }
+#root .raven-stage .shortcut:hover .edit, #root .raven-stage .shortcut:focus-within .edit { opacity: 1; pointer-events: auto }
+@media (hover:none) { #root .raven-stage .edit { opacity: 1; pointer-events: auto } }
+#root .raven-stage .shortcut:has(.edit:is(:hover,:focus-visible)) .caption,#root .raven-stage .shortcut:has(.edit):is(:hover,:focus-within) .caption { margin-right: 22px }
+#root .raven-stage footer nav { flex-wrap: wrap; gap: 4px }
+#root .raven-stage footer nav svg { color: var(--light) }
+#root .raven-stage #scenes {
+    flex: none;
+    background: var(--utility);
+    border: 1px solid var(--outline);
+    border-radius: 14px;
+    padding: 3px;
+    gap: 0;
+}
+#root .raven-stage #scenes button { height: 34px; padding-inline: 8px }
+#root .raven-stage #scenes #customize { min-width: 100px }
+#root .raven-stage #customize svg { width: 16px; color: var(--light) }
+#root .raven-stage dialog {
+    padding: 23px;
+    width: min(384px,calc(100% - 22px));
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 17px;
+    box-shadow: 0 14px 60px #0004;
+    accent-color: var(--accent);
+}
+#root .raven-stage dialog::backdrop { background: #060a1e9c }
+#root .raven-stage h2 { margin: 0 0 20px; font-weight: 630; font-size: 21px; letter-spacing: -.025em }
+#root .raven-stage dialog label, #root .raven-stage legend { font-weight: 500; padding: 0; font-size: 14px }
+#root .raven-stage dialog input:not([type="radio"],[type="checkbox"]),#root .raven-stage select {
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    background: var(--input);
+    padding: 9px 11px;
+    min-width: 0;
+}
+#root .raven-stage #editor label { display: grid; gap: 7px; margin-top: 14px }
+#root .raven-stage .actions { display: flex; gap: 7px; justify-content: flex-end; flex-wrap: wrap; margin-top: 20px }
+#root .raven-stage .actions button { min-height: 38px; padding: 8px 14px; background: var(--hover) }
+#root .raven-stage .actions button:hover { background: var(--edge) }
+#root .raven-stage .actions .primary { color: #0e0f19; background: var(--submit) }
+#root .raven-stage .actions .primary:hover { background: #a79bff }
+#root .raven-stage #remove { margin-right: auto; color: var(--danger) }
+#root .raven-stage .error { color: var(--danger); margin: 9px 0 0 }
+#root .raven-stage .error:empty { display: none }
+@media(max-width: 1120px) {
+    #root .raven-stage .raven-focus { width: min(52vw,490px); margin-left: 1vw }
+    #root .raven-stage .shortcut > :first-child { padding-inline: 9px; font-size: 13px; gap: 8px }
+    #root .raven-stage .raven-search .search-container .input-container { gap: 6px; height: 54px; padding-inline: 6px }
+    #root .raven-stage .raven-search input[type='text'] { font-size: 14px; padding-left: 9px }
+    #root .raven-stage .raven-search .search-button { width: 38px; height: 38px }
+}
+@media(max-width: 830px) {
+    #root .raven-stage .raven-focus { width: min(61vw,428px); margin-left: 0 }
+    #root .raven-stage footer nav a { width: 40px; padding: 0 }
+    #root .raven-stage footer nav span { display: none }
+    #root .raven-stage #sites { gap: 6px }
+}
+@media(max-width: 680px) {
+    #root { --raven-tint: linear-gradient(180deg,#07091c6b,transparent 23%,#06071a8f 54%,#080b20f5) }
+    #root .raven-stage {
+        padding: 16px;
+    }
+    #root .raven-stage .raven-focus { align-self: end; width: min(100%,460px); padding-block: 64px 24px }
+    #root .raven-stage #clock { margin-bottom: 16px }
+    #root .raven-stage #clock { font-size: 55px }
+    #root .raven-stage #clock .raven-date { font-size: 14px }
+    #root .raven-stage h1 { font-size: 24px; gap: 7px }
+    #root .raven-stage h1 img { height: 31px; width: 31px }
+    #root .raven-stage header nav { gap: 0 }
+    #root .raven-stage header nav span { display: none }
+    #root .raven-stage header nav a, #root .raven-stage #private-window { width: 38px; padding: 0 }
+    #root .raven-stage #sites { margin-top: 12px; grid-template-columns: repeat(2,minmax(0,1fr)) }
+    #root .raven-stage .shortcut > :first-child { height: 42px }
+    #root .raven-stage footer { gap: 4px; flex-wrap: wrap }
+    #root .raven-stage #scenes #customize { min-width: 78px }
+    #root .raven-stage #scenes button { padding-inline: 4px }
+    #root .raven-stage footer nav { gap: 0 }
+    #root .raven-stage footer nav a { width: 35px }
+}
+@media(max-width: 380px) {
+    #root .raven-stage footer nav a { width: 30px }
+    #root .raven-stage #scenes #customize { min-width: 64px }
+    #root .raven-stage #customize svg { display: none }
+    #root .raven-stage dialog { padding: 16px }
+}
+@media(max-height: 590px) and (min-width: 681px) {
+    #root .raven-stage { padding-block: 12px }
+    #root .raven-stage .raven-focus { padding-block: 18px }
+    #root .raven-stage #clock { font-size: 54px }
+    #root .raven-stage #clock { margin-bottom: 16px }
+    #root .raven-stage #sites { margin-top: 14px }
+}
+@media(forced-colors: active) {
+    #root .raven-stage button, #root .raven-stage .glyph, #root .raven-stage .raven-search input[type='text'], #root .raven-stage nav a, #root .raven-stage .shortcut > :first-child { border: 1px solid ButtonText }
+    #root .raven-stage .edit { opacity: 1; pointer-events: auto }
+}
+#root .raven-search:empty,
+#root .raven-clock:empty,
+#root .raven-sites:empty { display: none; }
+#root .raven-search {
+  --search-height: 60px;
+  width: 100%;
+}
+#root .raven-search > [data-css-scope] {
+  position: relative;
+  min-height: var(--search-height);
+}
+#root .raven-search .search-container,
+#root .raven-search .query-container {
+  position: absolute;
+  inset: 0 auto auto 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  z-index: 4;
+  background: transparent;
+}
+#root .raven-search .search-container:popover-open,
+#root .raven-search .query-container:popover-open {
+  position: fixed;
+  inset: min(23vh, anchor(top)) auto auto anchor(left);
+  width: anchor-size(width);
+}
+#root .raven-stage { width: 100%; flex: none; box-sizing: border-box; }
+#root .raven-stage .raven-focus { justify-self: start; }
+#root .raven-stage #clock {
+  display: block;
+  text-align: start;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+#root .raven-stage #clock:empty { display: none; }
+#root .raven-stage #clock .day-period {
+  font-size: .29em;
+  letter-spacing: -.025em;
+  margin-inline-start: .48em;
+  font-weight: 550;
+  color: var(--light);
+}
+#root .raven-stage #clock .raven-date {
+  line-height: 1.4;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: normal;
+  margin-top: 6px;
+}
+#root .raven-stage #editor { margin: auto; }
+#root .raven-stage #editor :is(input,select) { cursor: auto; }
+#root .raven-stage #editor :is(input,select):focus-visible { outline-color: var(--light); }
+#root .raven-stage .raven-search .search-container .input-container {
+  box-sizing: border-box;
+  flex-direction: row;
+  min-height: var(--search-height);
+  margin: 0;
+}
+#root .raven-stage .raven-search .input-container .raven-icon-search {
+  order: 0;
+  width: 22px;
+  height: 22px;
+  margin-inline: 9px;
+}
+#root .raven-stage .raven-search input[type='text'] {
+  order: 1;
+  background: transparent;
+  font-family: inherit;
+  font-weight: 400;
+  height: auto;
+  margin: 0;
+}
+#root .raven-stage .raven-search .search-button {
+  order: 2;
+  flex: none;
+  --leo-icon-size: 21px;
+  --leo-icon-color: #0e0f19;
+  visibility: visible;
+  opacity: 1;
+  padding: 0;
+}
+#root .raven-stage #sites .glyph img { width: 17px; height: 17px; }
+#root .raven-stage .raven-search .search-button:hover { background: #fff; }
+#root .raven-sites { width: min(90%, 1000px); align-self: center; }
+#root .raven-sites:not(:empty) { margin-block: 1em 2em; }
+#root main:has(> .raven-stage) #raven-cards {
+  align-self: center;
+  max-width: calc(100% - 2 * var(--inset));
+}
+.search-box-expanded #root main > .raven-stage { visibility: visible; opacity: 1; transform: none; }
+.search-box-expanded #root .raven-header,
+.search-box-expanded #root .raven-stage footer,
+.search-box-expanded #root .raven-focus > :not(.raven-search) { visibility: hidden; }
+@media (max-width:1120px) {
+  #root .raven-search { --search-height: 54px; }
+  #root .raven-stage .raven-search .input-container .raven-icon-search { margin-inline: 5px; }
+}
+@media (max-width:680px) {
+  #root .raven-wallpaper { background-position: 74% top; background-size: auto max(70svh, 440px); background-color: #090b19; }
+}
+/* Native widgets remain accessible by scrolling below the home screen. */
+#root main:has(.raven-stage) #raven-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  grid-auto-flow: row;
+  grid-auto-rows: auto;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  gap: clamp(15px, 1.45vw, 52px);
+  scroll-margin-block: 3vh;
+  outline: none;
+}
+#root main:has(> #raven-cards:empty) .raven-cards,
+#root main:has(.raven-stage) #raven-cards:empty { display: none; }
+#root #raven-cards > .ntp-widget {
+  --card-radius: clamp(22px, 1.85vw, 58px);
+  min-width: 0;
+  padding: clamp(20px, 1.8vw, 64px);
+  border-radius: var(--card-radius);
+  border: var(--stroke);
+  background: linear-gradient(122deg, #242342ea, #141933d9);
+  box-shadow: 0 14px 50px #06081e2b;
+  animation: none;
+  opacity: 1;
+  color: #fff;
+}
+#root #raven-cards > .ntp-widget:has(.raven-news) {
+  background: linear-gradient(118deg, #373156ee, #282340eb);
+}
+#root #raven-cards:focus > .ntp-widget {
+  border-color: #d6c7ffa8;
+  box-shadow: 0 0 0 3px #bea9ff25, 0 10px 46px #090b201a;
+}
+#root #raven-cards .ntp-widget > div,
+#root #raven-cards .widget { width: 100%; min-width: 0; padding: 0; }
+#root #raven-cards :is(.raven-guard,.raven-news) {
+  position: relative;
+  gap: 1.2em;
+  flex: 1 1 auto;
+  min-height: 0;
+  font: 550 var(--size)/1.4 var(--type);
+}
+#root #raven-cards .title {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  margin-inline-end: 1.8em;
+  font: 710 1.12em/1.2 var(--type);
+  letter-spacing: -.02em;
+  text-transform: lowercase;
+  color: #f8f7ff;
+}
+#root #raven-cards .title .raven-icon { color: var(--lavender); }
+#root #raven-cards .title .rv-caption { display: block; }
+#root #raven-cards .title .rv-caption::first-letter { text-transform: uppercase; }
+#root #raven-cards :is(.raven-guard,.raven-news) > div:has(> leo-button-menu) {
+  inset-block-start: .755em;
+  inset-inline-end: -.55em;
+  translate: 0 -50%;
+}
+#root #raven-cards .ntp-widget leo-button[slot='anchor-content'] {
+  opacity: .88;
+  --leo-icon-size: clamp(18px, 1.3vw, 36px);
+  --leo-icon-color: var(--lavender);
+}
+#root #raven-cards .data {
+  color: #e2e0f2;
+  font: 510 .98em/1.4 var(--type);
+}
+#root #raven-cards .data > div {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 0;
+}
+#root #raven-cards .data > div > div {
+  min-width: 0;
+  padding-inline-end: .9em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#root #raven-cards .data > div > div + div {
+  padding-inline-start: 1.4em;
+  border-inline-start: 1px solid #e8ddff2e;
+}
+#root #raven-cards .value {
+  font: 630 clamp(30px, 2.55vw, 94px)/1.15 var(--type);
+  letter-spacing: -.045em;
+  margin-bottom: .23em;
+  font-variant-numeric: tabular-nums;
+  color: #d1bfff;
+}
+#root #raven-cards .bandwidth-saved .value { color: #a0e5ee; }
+#root #raven-cards .time-saved .value { color: #ffd6ac; }
+#root #raven-cards .units {
+  font: 620 .49em/1 var(--type);
+  text-transform: none;
+  letter-spacing: -.02em;
+}
+#root #raven-cards .opt-in {
+  display: grid;
+  flex-grow: 1;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: .9em 1em;
+}
+#root #raven-cards .raven-news-art {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 100%;
+  align-self: center;
+  transform: rotate(-6deg);
+}
+#root #raven-cards .raven-news-art svg { display: block; width: 100%; }
+#root #raven-cards .opt-in .text {
+  color: #faf8ff;
+  font: 560 1.06em/1.4 var(--type);
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+#root #raven-cards .opt-in .actions { padding: 0; }
+#root #raven-cards .opt-in .actions button {
+  background: #d7c9ff;
+  color: #29203e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .64em;
+  padding: .6em 1.1em;
+  font: 710 .95em/1.35 var(--type);
+  border: none;
+  border-radius: .9em;
+  cursor: pointer;
+}
+#root #raven-cards .opt-in .actions button:hover { background: #eee8ff; }
+#root #raven-cards .peek { gap: 1em; }
+#root #raven-cards .peek img {
+  width: 30%;
+  height: auto;
+  aspect-ratio: 1.46;
+  border-radius: .84em;
+}
+#root #raven-cards .peek .meta { font: 500 .91em/1.4 var(--type); color: #dfd4ff; }
+#root #raven-cards .peek .item-title { font: 680 1.16em/1.4 var(--type); }
+@media (max-width: 1040px) {
+  #root main:has(> .raven-stage) { --inset: 4.4vw; }
+  #root #raven-cards .data > div > div + div { padding-inline-start: .8em; }
+  #root #raven-cards .data > div > div { padding-inline-end: .4em; }
+}
+@media (max-width: 920px) {
+  #root main:has(.raven-stage) #raven-cards { grid-template-columns: minmax(0,1fr); }
+
+
+
+  #root #raven-cards .raven-news-art { width: min(100%, 138px); justify-self: center; }
+}
+@media (max-width: 620px) {
+
+
+
+  #root #raven-cards .value { font-size: 24px; }
+  #root #raven-cards .data { font-size: 12px; }
+  #root .raven-sites .top-sites { max-width: 100%; }
+  #root .raven-sites .top-site-tiles-mask { flex-shrink: 1; }
+}
+@media (max-width: 460px) {
+  #root #raven-cards .data > div { grid-template-columns: minmax(0, 1fr); }
+  #root #raven-cards .data > div > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    text-align: end;
+    gap: 1em;
+    padding: .65em 0;
+  }
+  #root #raven-cards .data > div > div + div {
+    border-inline-start: none;
+    border-block-start: 1px solid #e8ddff2e;
+    padding-inline-start: 0;
+  }
+  #root #raven-cards .opt-in { grid-template-columns: 1fr; }
+  #root #raven-cards .raven-news-art { display: none; }
+}
+@media (max-height: 600px) {
+
+
+}
+@media (forced-colors: active) {
+
+
+}
+#root .panel-body:has(.raven-options) {
+  flex-direction: column;
+  padding: 0 14px 14px;
+  box-sizing: border-box;
+  color-scheme: light dark;
+  background: light-dark(#fbfaff, #22222d);
+}
+
+#root .panel-body:has(.raven-options) nav {
+  flex: 0 0 auto;
+  min-width: 0;
+  gap: 16px;
+  padding: 24px 0 12px;
+}
+
+#root .panel-body:has(.raven-options) h4 {
+  padding-inline: 10px;
+  font: 640 22px/1.2 'Raven Manrope', sans-serif;
+  letter-spacing: -.035em;
+}
+
+#root .panel-body:has(.raven-options) > section {
+  padding: 0;
+  scrollbar-width: thin;
+}
+#root .panel-body:has(.raven-options) > section > div {
+  background: light-dark(#f3f1fc, #14141e);
+  padding: clamp(16px, 3vw, 36px);
+}
+
+#root .raven-options {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  background: light-dark(#f2f0f9, #191925);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+#root .raven-options button {
+  flex: 1 0 auto;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: light-dark(#393249, #e3e0f0);
+  font: 600 13px/18px 'Raven Manrope', sans-serif;
+  --leo-icon-size: 17px;
+  --leo-icon-color: currentColor;
+  cursor: pointer;
+  padding: 10px 12px;
+}
+
+#root .raven-options button:hover,
+#root .raven-options button[aria-pressed='true'] {
+  background: light-dark(#e0d8ff, #393254);
+  color: light-dark(#533399, #d3c2ff);
+}
+@media (max-width: 860px) and (min-height: 500px) {
+  #root .raven-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #root .raven-options button {
+    white-space: normal;
+    text-align: center;
+    padding: 8px 5px;
+  }
+}
+@media (max-width: 560px) {
+  #root .raven-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Private and Tor keep separate fixed artwork, mode labels and color palettes.
+   Their status badge, help and info cards are rendered by the private WebUI. */
+#mountPoint .raven-private {
+  --raven-type: 'Raven Manrope', 'Segoe UI Variable', sans-serif;
+  --window-background: #131326;
+  --window-surface: #2f2c48;
+  --window-surface-strong: #443f60;
+  --window-surface-stronger: #4d486a;
+  --window-accent: #d0bfff;
+  --window-text-primary: #fbfaff;
+  --window-text-secondary: #dfdcef;
+  background: linear-gradient(155deg, #21143799, #131126d4),
+    #131326 url('/raven/dusk.png') 95% 30% / cover fixed;
+}
+
+#mountPoint .raven-private.raven-tor {
+  --window-background: #081929;
+  --window-surface: #183745;
+  --window-surface-strong: #244659;
+  --window-surface-stronger: #34566b;
+  --window-accent: #99ebe0;
+  --window-text-primary: #f5fffe;
+  --window-text-secondary: #cce4ed;
+  background: linear-gradient(155deg, #061d308f, #081727d4),
+    #081929 url('/raven/tide.png') center / cover fixed;
+}
+
+#mountPoint .raven-private h1 {
+  flex-direction: column;
+  gap: 16px;
+  max-width: 100%;
+}
+
+#mountPoint .raven-private-brand {
+  display: inline-flex;
+  align-items: center;
+  font: 720 clamp(42px, 7.2vh, 68px)/1.13 var(--raven-type);
+  gap: .17em;
+  letter-spacing: -.055em;
+  text-shadow: 0 3px 22px #10112664;
+}
+
+#mountPoint .raven-private-brand img {
+  height: 1.12em;
+  width: 1.12em;
+  filter: brightness(0) invert(1) drop-shadow(1px 4px 12px #15102c35);
+}
+
+#mountPoint .raven-private-mode {
+  --leo-icon-size: 19px;
+  --leo-icon-color: var(--window-accent);
+  color: var(--window-accent);
+  border-radius: 24px;
+  padding: 6px 14px;
+  background: color-mix(in srgb, var(--window-background) 82%, transparent);
+  border: 1px solid #ffffff3b;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 680 14px/1.5 var(--raven-type);
+  letter-spacing: normal;
+}
+
+#mountPoint .raven-private form[role='search'] {
+  width: 100%;
+  padding: 9px 10px 9px 22px;
+  min-height: 60px;
+  border: 1px solid #ffffff45;
+  background: color-mix(in srgb, var(--window-background) 75%, transparent);
+  backdrop-filter: blur(28px) saturate(1.3);
+  box-shadow: 0 12px 44px #070b2224, inset 0 1px 1px #ffffff10;
+}
+
+#mountPoint .raven-private form[role='search']:focus-within {
+  border-color: var(--window-accent);
+  box-shadow: 0 0 0 3px #ffffff19, 0 12px 40px #11112240;
+}
+
+#mountPoint .raven-private [data-testid='info-cards'] li {
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  backdrop-filter: blur(24px);
+  background: color-mix(in srgb, var(--window-background) 70%, transparent);
+}
+
+#mountPoint .raven-private [data-testid='info-cards'] h2 {
+  font-family: var(--raven-type);
+}
+
+@media (forced-colors: active) {
+  #mountPoint .raven-private-brand img { filter: none; }
+}

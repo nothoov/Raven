@@ -1,0 +1,34 @@
+/* Copyright (c) 2019 The Brave Authors. All rights reserved.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#ifndef BRAVE_COMPONENTS_CONSTANTS_URL_CONSTANTS_H_
+#define BRAVE_COMPONENTS_CONSTANTS_URL_CONSTANTS_H_
+
+inline constexpr char kChromeExtensionScheme[] = "chrome-extension";
+inline constexpr char kBraveUIScheme[] = "raven";
+inline constexpr char kMagnetScheme[] = "magnet";
+inline constexpr char kWidevineTOS[] = "https://policies.google.com/terms";
+inline constexpr char kRewardsUpholdSupport[] =
+    "https://uphold.com/en/brave/support";
+inline constexpr char kP3ALearnMoreURL[] = "chrome://settings/help#guide-support";
+inline constexpr char kP3ASettingsLink[] = "chrome://settings/privacy";
+inline constexpr char kImportDataHelpURL[] =
+    "chrome://settings/help#guide-import";
+inline constexpr char kPermissionPromptLearnMoreUrl[] =
+    "chrome://settings/help#guide-privacy";
+inline constexpr char kPermissionPromptHardwareAccessPrivacyRisksURL[] =
+    "chrome://settings/help#guide-privacy";
+inline constexpr char kSpeedreaderLearnMoreUrl[] =
+    "chrome://settings/help#guide-reader";
+inline constexpr char kWebDiscoveryLearnMoreUrl[] =
+    "chrome://settings/help#guide-support";
+inline constexpr char kBraveSearchHost[] = "search.brave.com";
+inline constexpr char kWidevineLearnMoreUrl[] =
+    "chrome://settings/help#guide-downloads";
+
+inline constexpr char kDownloadBraveUrl[] = "https://www.brave.com/download";
+inline constexpr char kAIChatAboutUrl[] = "https://brave.com/leo/";
+
+#endif  // BRAVE_COMPONENTS_CONSTANTS_URL_CONSTANTS_H_

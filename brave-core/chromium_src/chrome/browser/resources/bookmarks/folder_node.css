@@ -1,0 +1,135 @@
+/* Copyright (c) 2025 The Brave Authors. All rights reserved.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #import=./folder_node-chromium.css.js
+ * #scheme=relative
+ * #include=folder-node-chromium
+ * #css_wrapper_metadata_end */
+
+.cr-nav-menu-item {
+    border-end-end-radius: 0 !important;
+    border-start-end-radius: 0 !important;
+    box-sizing: content-box !important;
+}
+
+.cr-nav-menu-item:hover {
+    background: transparent !important;
+}
+
+.cr-nav-menu-item[selected] {
+    --iron-icon-fill-color: var(--cr-link-color) !important;
+    color: var(--cr-link-color) !important;
+    background: transparent !important;
+}
+
+.cr-nav-menu-item.drag-on {
+    color: var(--cr-link-color) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+
+    .cr-nav-menu-item[selected] #arrow,
+    .cr-nav-menu-item.drag-on #arrow {
+        --cr-icon-button-fill-color: var(--cr-link-color) !important;
+    }
+
+    .cr-nav-menu-item.drag-on {
+        --iron-icon-fill-color: var(--cr-link-color) !important;
+        background: transparent !important;
+        color: var(--cr-link-color) !important;
+    }
+}
+
+.cr-nav-menu-item cr-ripple {
+    display: none !important;
+}
+
+/* Raven library styles */
+@media screen {
+/* Only permanent roots share a row. Their subtrees retain native order,
+   expansion controls, drag targets, context menus and keyboard selection. */
+:host([depth='-1']) #descendants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 6px;
+  align-items: start;
+}
+
+:host {
+  min-width: 0;
+}
+
+#container {
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  margin: 2px 0;
+  box-sizing: border-box !important;
+}
+
+#inner-container {
+  min-width: 0;
+  grid-template-columns: 32px 22px minmax(0, 1fr);
+  padding-inline-start: clamp(0px, calc(var(--node-depth, 0) * 12px), 52px);
+}
+
+.menu-label {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  padding-block: 6px;
+}
+}
+
+@media screen {
+:host .folder-icon {
+  mask-image: none;
+  background-color: transparent;
+  color: var(--iron-icon-fill-color, currentColor);
+  width: 21px;
+  height: 21px;
+}
+
+:host .folder-icon > cr-icon.rv-folder {
+  --iron-icon-height: 21px;
+  --iron-icon-width: 21px;
+  display: flex;
+  pointer-events: none;
+}
+
+/* List items are recycled between bookmark URLs and folders. */
+:host #icon:not(.folder-icon) > cr-icon.rv-folder {
+  display: none;
+}
+}
+
+@media (forced-colors: none) {
+#container.cr-nav-menu-item {
+  --iron-icon-fill-color: var(--rv-faint);
+  color: var(--rv-ink);
+  border-radius: 12px !important;
+}
+
+#container.cr-nav-menu-item:hover {
+  background: var(--rv-hover) !important;
+}
+
+#container.cr-nav-menu-item[selected],
+#container.cr-nav-menu-item.drag-on {
+  background: var(--rv-select) !important;
+}
+
+#container.cr-nav-menu-item[selected] .menu-label {
+  font-weight: 640;
+}
+
+#container.cr-nav-menu-item.drag-on {
+  outline: 2px solid var(--rv-accent);
+  outline-offset: -2px;
+}
+}

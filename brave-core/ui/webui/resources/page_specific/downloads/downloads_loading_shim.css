@@ -1,0 +1,81 @@
+html.loading::before {
+  background-image: var(--brave-toolbar-gradient);
+}
+
+/* Raven library styles */
+/* Loaded before the page's first paint. Scope the tokens to this document. */
+@media (forced-colors: none) {
+  html:root {
+    --rv-bg: #f3f3f8;
+    --rv-sheet: #fff;
+    --rv-side: #fdfdff;
+    --rv-line: #28244316;
+    --rv-faint: #686675;
+    --rv-ink: #1b1a27;
+    --rv-accent: #6342b1;
+    --rv-select: #eee8ff;
+    --rv-hover: #5443870e;
+    --rv-shadow: 0 3px 7px #24194004, 0 11px 30px #24194009;
+    --brave-toolbar-gradient: linear-gradient(var(--rv-bg), var(--rv-bg));
+    background: var(--rv-bg);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:root {
+      --rv-bg: #111117;
+      --rv-sheet: #22222d;
+      --rv-side: #1b1b25;
+      --rv-line: #f0eaff15;
+      --rv-faint: #b3b2c3;
+      --rv-ink: #faf9ff;
+      --rv-accent: #c1afff;
+      --rv-select: #38304f;
+      --rv-hover: #e7dfff0d;
+      --rv-shadow: 0 3px 8px #0001, 0 16px 32px #05041224;
+    }
+  }
+
+  body :is(history-app, downloads-manager, bookmarks-app, extensions-manager) {
+    --cr-toolbar-height: 76px;
+    --cr-primary-text-color: var(--rv-ink);
+    --cr-secondary-text-color: var(--rv-faint);
+    --cr-separator-color: var(--rv-line);
+    --cr-separator-line: 1px solid var(--rv-line);
+    --cr-link-color: var(--rv-accent);
+    --cr-focus-outline-color: var(--rv-accent);
+    --cr-card-background-color: var(--rv-sheet);
+    --cr-card-border-radius: 18px;
+    --cr-card-shadow: inset 0 0 0 1px var(--rv-line), var(--rv-shadow);
+    --md-loading-message-color: var(--rv-faint);
+    --interactive-color: var(--rv-accent);
+    --separator-color: var(--rv-line);
+    --color-webui-page-background: var(--rv-bg);
+    background: var(--rv-bg);
+    color: var(--rv-ink);
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+    accent-color: var(--rv-accent);
+    scrollbar-color: color-mix(in srgb, var(--rv-faint) 40%, transparent) transparent;
+  }
+
+  body history-app {
+    --history-item-time-color: var(--rv-faint);
+    --color-history-page-separator: var(--rv-line);
+    --sidebar-footer-text-color: var(--rv-faint);
+    --card-border-color: var(--rv-line);
+    --first-card-padding-top: 16px;
+    --card-padding-between: 22px;
+    --card-max-width: 892px;
+    --toolbar-height: var(--cr-toolbar-height);
+  }
+
+  body bookmarks-app {
+    --card-max-width: 892px;
+    --card-padding-side: clamp(10px, 3vw, 32px);
+    --folder-inactive-color: var(--rv-faint);
+    --folder-icon-color: var(--rv-accent);
+    --highlight-color: var(--rv-select);
+    --color-bookmark-manager-item-text: var(--rv-faint);
+    --color-bookmark-manager-item-title: var(--rv-ink);
+    --color-bookmark-manager-item-background-selected: var(--rv-select);
+  }
+}

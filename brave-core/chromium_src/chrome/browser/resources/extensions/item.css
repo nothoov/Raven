@@ -1,0 +1,86 @@
+/* Copyright (c) 2025 The Brave Authors. All rights reserved.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #import=./item-chromium.css.js
+ * #scheme=relative
+ * #include=item-chromium
+ * #css_wrapper_metadata_end */
+
+#card {
+  height: calc(var(--extensions-card-height) + 32px);
+}
+
+#card.dev-mode {
+  height: calc(208px + 32px);
+}
+
+.brave-hosted {
+  padding-inline: var(--leo-spacing-s);
+  padding-block: var(--leo-spacing-xs);
+  margin-block: calc(-1 * var(--leo-spacing-s)) var(--leo-spacing-s);
+  border-radius: var(--leo-radius-xs);
+  background-color: var(--leo-color-schemes-surface-variant);
+  color: var(--leo-color-text-tertiary);
+  font: var(--leo-font-components-button-small);
+  width: fit-content;
+}
+
+#brave-socket-learn-more {
+  margin-inline-start: var(--leo-spacing-s);
+}
+
+/* Raven library styles */
+@media (forced-colors: none) {
+#card {
+  background-color: var(--rv-sheet);
+  border-radius: var(--cr-card-border-radius);
+  box-shadow: var(--cr-card-shadow);
+}
+
+#card:hover,
+#card:focus-within {
+  outline: 1px solid color-mix(in srgb, var(--rv-accent) 46%, transparent);
+  outline-offset: -1px;
+}
+
+#icon-wrapper {
+  border-radius: 14px;
+  background: var(--rv-hover);
+  box-shadow: inset 0 0 0 1px var(--rv-line);
+}
+
+#content {
+  margin-inline-start: 16px;
+}
+
+#name {
+  font-size: 14px;
+  font-weight: 640;
+}
+
+#description,
+#extension-id {
+  color: var(--rv-faint);
+}
+
+#button-strip {
+  background: var(--rv-hover);
+  box-shadow: inset 0 1px var(--rv-line);
+  border-end-start-radius: var(--cr-card-border-radius);
+  border-end-end-radius: var(--cr-card-border-radius);
+}
+
+#button-strip cr-button {
+  border-radius: 12px;
+}
+
+.brave-hosted {
+  color: var(--rv-accent);
+  background-color: var(--rv-select);
+  border-radius: 7px;
+}
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<grit-part>
+  <if expr="not is_android">
+    <include name="IDR_BRAVE_NEW_TAB_PAGE_HTML" file="../../browser/resources/brave_new_tab_page_refresh/brave_new_tab_page.html" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_GAMING" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/gaming.webp" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_SPACE" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/space.webp" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_CARNIVAL" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/carnival.webp" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_VIBES" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/vibes.webp" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_GITHUB" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/github.svg" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_YOUTUBE" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/youtube.svg" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_GMAIL" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/gmail.svg" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_REDDIT" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/reddit.svg" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_SPOTIFY" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/spotify.svg" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_STYLES" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/newtab.css" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_MARK" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/raven.svg" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_MANROPE" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/manrope.woff2" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_MANROPE_LICENSE" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/manrope.txt" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_DUSK" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/dusk.png" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_TIDE" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/tide.png" type="BINDATA" />
+    <include name="IDR_RAVEN_NTP_EMBER" file="../../browser/resources/brave_new_tab_page_refresh/assets/raven/ember.png" type="BINDATA" />
+  </if>
+</grit-part>

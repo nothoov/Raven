@@ -1,0 +1,25 @@
+// Copyright (c) 2021 The Brave Authors. All rights reserved.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this file,
+// You can obtain one at http://mozilla.org/MPL/2.0/.
+
+CANVAS_DIMENSIONS, 24,
+MOVE_TO, 0.48f, 16.32f,
+LINE_TO, 8.16f, 6,
+QUADRATIC_TO, 12, 0.72f, 18.24f, 5.04f,
+LINE_TO, 21.12f, 6.24f,
+QUADRATIC_TO, 23.52f, 7.2f, 23.76f, 10.56f,
+LINE_TO, 18.48f, 9.36f,
+LINE_TO, 22.08f, 11.04f,
+LINE_TO, 16.56f, 10.8f,
+QUADRATIC_TO, 13.44f, 11.76f, 12.96f, 16.8f,
+LINE_TO, 11.28f, 14.88f,
+LINE_TO, 6.24f, 22.08f,
+LINE_TO, 6.96f, 17.04f,
+LINE_TO, 1.68f, 19.68f,
+LINE_TO, 9.36f, 10.08f,
+CLOSE,
+MOVE_TO, 13.92f, 6.24f,
+LINE_TO, 15.12f, 7.68f,
+QUADRATIC_TO, 16.32f, 7.92f, 17.28f, 6.96f,
+CLOSE,

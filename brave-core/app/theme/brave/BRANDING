@@ -1,0 +1,10 @@
+COMPANY_FULLNAME=Raven Browser Project
+COMPANY_SHORTNAME=Raven Browser Project
+PRODUCT_FULLNAME=Raven Browser
+PRODUCT_SHORTNAME=Raven
+PRODUCT_INSTALLER_FULLNAME=Raven Installer
+PRODUCT_INSTALLER_SHORTNAME=Raven Installer
+COPYRIGHT=Copyright 2016-2026 the respective authors. See raven://credits.
+MAC_BUNDLE_ID=org.ravenbrowser.Browser
+MAC_CREATOR_CODE=Cr24
+MAC_TEAM_ID=

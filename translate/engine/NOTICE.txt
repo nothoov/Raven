@@ -1,0 +1,30 @@
+Raven Translate
+
+Local translation uses Bergamot Translator from the BrowserMT project,
+licensed under the Mozilla Public License 2.0. See LICENSE.txt.
+
+https://github.com/browsermt/bergamot-translator
+https://registry.npmjs.org/@browsermt/bergamot-translator/-/bergamot-translator-0.4.9.tgz
+
+The Emscripten JavaScript loader and WebAssembly module are unmodified
+files from @browsermt/bergamot-translator 0.4.9. Raven's worker.js adapts
+worker/translator-worker.js for a single browser worker, packaged code,
+a bounded translation workspace and a smaller messaging interface.
+
+The language model metadata comes from Mozilla Firefox Translations.
+Model files are provided under the Mozilla Public License 2.0.
+
+https://github.com/mozilla/translations
+https://mozilla.github.io/translations/firefox-models/
+https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records
+
+Raven downloads language files on demand from public mirrors.
+Each file must match the size and SHA-256 from the Mozilla registry.
+Translation runs locally. The download host can see which languages
+were requested. No page text or page address is sent for translation.
+
+https://huggingface.co/truonglx558597/app-translate-bergamot-models
+https://huggingface.co/UsefulHands/translang-models
+
+The Raven source includes prepare.mjs to generate registry.js and verify
+the bundled engine files against pinned digests.

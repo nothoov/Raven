@@ -1,0 +1,62 @@
+/* Copyright (c) 2025 The Brave Authors. All rights reserved.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+import * as React from 'react'
+import Icon from '@brave/nala/react/icon'
+import Toggle from '@brave/nala/react/toggle'
+
+import { useBraveNews } from '../../../../../components/brave_news/browser/resources/shared/Context'
+
+import { getString } from '../../lib/strings'
+import { useNewTabState, useNewTabActions } from '../../context/new_tab_context'
+import { RavenIcon } from '../raven_stage'
+import { SettingsPanel } from './settings_panel'
+
+import { style } from './widgets_panel.style'
+
+export function WidgetsPanel() {
+  const braveNews = useBraveNews()
+  const newTabActions = useNewTabActions()
+  const showStats = useNewTabState((s) => s.showShieldsStats)
+  const newsFeatureEnabled = useNewTabState((s) => s.newsFeatureEnabled)
+
+  return (
+    <SettingsPanel
+      cssScope={style.scope}
+      title={getString(S.NEW_TAB_WIDGET_SETTINGS_TITLE)}
+    >
+      <Toggle
+        className='toggle-row'
+        size='small'
+        checked={showStats}
+        onChange={({ checked }) => {
+          newTabActions.setShowShieldsStats(checked)
+        }}
+      >
+        <span className='label'>
+          <Icon name='shield-done' />
+          {getString(S.NEW_TAB_SHOW_STATS_LABEL)}
+        </span>
+      </Toggle>
+      {newsFeatureEnabled && (
+        <Toggle
+          className='toggle-row'
+          size='small'
+          checked={braveNews.isShowOnNTPPrefEnabled}
+          onChange={({ checked }) => {
+            braveNews.toggleBraveNewsOnNTP(checked)
+          }}
+        >
+          <span className='label'>
+            <RavenIcon name='news' />
+            {getString(S.NEW_TAB_SHOW_NEWS_WIDGET_LABEL)}
+          </span>
+        </Toggle>
+      )}
+    </SettingsPanel>
+  )
+}
+
+// Raven dashboard · native controls

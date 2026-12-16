@@ -1,0 +1,319 @@
+# Copyright (c) 2023 The Brave Authors. All rights reserved.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+# You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import("//brave/build/config.gni")
+
+template("brave_mini_installer_archive_action") {
+  assert(target_name == "mini_installer_archive")
+  # Begin Raven Guard packaging copies
+  copy("raven_guard_abpgbgfjeilgidgbehnjbbompbcimfjl") {
+    sources = [
+      "//brave/out/raven-guard/abpgbgfjeilgidgbehnjbbompbcimfjl/list.txt",
+      "//brave/out/raven-guard/abpgbgfjeilgidgbehnjbbompbcimfjl/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/abpgbgfjeilgidgbehnjbbompbcimfjl/{{source_file_part}}" ]
+  }
+  copy("raven_guard_adcocjohghhfpidemphmcmlmhnfgikei") {
+    sources = [
+      "//brave/out/raven-guard/adcocjohghhfpidemphmcmlmhnfgikei/list.txt",
+      "//brave/out/raven-guard/adcocjohghhfpidemphmcmlmhnfgikei/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/adcocjohghhfpidemphmcmlmhnfgikei/{{source_file_part}}" ]
+  }
+  copy("raven_guard_bbdbpabdgchlfdnodilcdnfhlkmggbaj") {
+    sources = [
+      "//brave/out/raven-guard/bbdbpabdgchlfdnodilcdnfhlkmggbaj/list.txt",
+      "//brave/out/raven-guard/bbdbpabdgchlfdnodilcdnfhlkmggbaj/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/bbdbpabdgchlfdnodilcdnfhlkmggbaj/{{source_file_part}}" ]
+  }
+  copy("raven_guard_bfpgedeaaibpoidldhjcknekahbikncb") {
+    sources = [
+      "//brave/out/raven-guard/bfpgedeaaibpoidldhjcknekahbikncb/list.txt",
+      "//brave/out/raven-guard/bfpgedeaaibpoidldhjcknekahbikncb/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/bfpgedeaaibpoidldhjcknekahbikncb/{{source_file_part}}" ]
+  }
+  copy("raven_guard_cdbbhgbmjhfnhnmgeddbliobbofkgdhe") {
+    sources = [
+      "//brave/out/raven-guard/cdbbhgbmjhfnhnmgeddbliobbofkgdhe/list.txt",
+      "//brave/out/raven-guard/cdbbhgbmjhfnhnmgeddbliobbofkgdhe/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/cdbbhgbmjhfnhnmgeddbliobbofkgdhe/{{source_file_part}}" ]
+  }
+  copy("raven_guard_dkpggglmbjhgjhachikgmohmecomjndo") {
+    sources = [
+      "//brave/out/raven-guard/dkpggglmbjhgjhachikgmohmecomjndo/list.txt",
+      "//brave/out/raven-guard/dkpggglmbjhgjhachikgmohmecomjndo/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/dkpggglmbjhgjhachikgmohmecomjndo/{{source_file_part}}" ]
+  }
+  copy("raven_guard_gkboaolpopklhgplhaaiboijnklogmbc") {
+    sources = [
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/EasyList.txt",
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/GPL-3.0.txt",
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/MPL-2.0.txt",
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/NOTICE.txt",
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/list_catalog.json",
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/manifest.json",
+      "//brave/out/raven-guard/gkboaolpopklhgplhaaiboijnklogmbc/sources.json",
+    ]
+    outputs = [ "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/{{source_file_part}}" ]
+  }
+  copy("raven_guard_iodkpdagapdfkphljnddpjlldadblomo") {
+    sources = [
+      "//brave/out/raven-guard/iodkpdagapdfkphljnddpjlldadblomo/list.txt",
+      "//brave/out/raven-guard/iodkpdagapdfkphljnddpjlldadblomo/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/iodkpdagapdfkphljnddpjlldadblomo/{{source_file_part}}" ]
+  }
+  copy("raven_guard_jcfckfokjmopfomnoebdkdhbhcgjfnbi") {
+    sources = [
+      "//brave/out/raven-guard/jcfckfokjmopfomnoebdkdhbhcgjfnbi/list.txt",
+      "//brave/out/raven-guard/jcfckfokjmopfomnoebdkdhbhcgjfnbi/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/jcfckfokjmopfomnoebdkdhbhcgjfnbi/{{source_file_part}}" ]
+  }
+  copy("raven_guard_jmfhneobcdckobmonkfjkbknnjjnegoh") {
+    sources = [
+      "//brave/out/raven-guard/jmfhneobcdckobmonkfjkbknnjjnegoh/list.txt",
+      "//brave/out/raven-guard/jmfhneobcdckobmonkfjkbknnjjnegoh/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/jmfhneobcdckobmonkfjkbknnjjnegoh/{{source_file_part}}" ]
+  }
+  copy("raven_guard_kihnoaefogbkmblfimmibknnmkllbhlf") {
+    sources = [
+      "//brave/out/raven-guard/kihnoaefogbkmblfimmibknnmkllbhlf/list.txt",
+      "//brave/out/raven-guard/kihnoaefogbkmblfimmibknnmkllbhlf/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/kihnoaefogbkmblfimmibknnmkllbhlf/{{source_file_part}}" ]
+  }
+  copy("raven_guard_kngnhekncocklpapdojnmkldddmkfkcb") {
+    sources = [
+      "//brave/out/raven-guard/kngnhekncocklpapdojnmkldddmkfkcb/list.txt",
+      "//brave/out/raven-guard/kngnhekncocklpapdojnmkldddmkfkcb/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/kngnhekncocklpapdojnmkldddmkfkcb/{{source_file_part}}" ]
+  }
+  copy("raven_guard_mfddibmblmbccpadfndgakiopmmhebop") {
+    sources = [
+      "//brave/out/raven-guard/mfddibmblmbccpadfndgakiopmmhebop/manifest.json",
+      "//brave/out/raven-guard/mfddibmblmbccpadfndgakiopmmhebop/resources.json",
+    ]
+    outputs = [ "$root_out_dir/mfddibmblmbccpadfndgakiopmmhebop/{{source_file_part}}" ]
+  }
+  copy("raven_guard_omagkbhjmgdelnpnlllbjolojcibnifj") {
+    sources = [
+      "//brave/out/raven-guard/omagkbhjmgdelnpnlllbjolojcibnifj/list.txt",
+      "//brave/out/raven-guard/omagkbhjmgdelnpnlllbjolojcibnifj/manifest.json",
+    ]
+    outputs = [ "$root_out_dir/omagkbhjmgdelnpnlllbjolojcibnifj/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenMedia") {
+    sources = [
+      "//brave/out/raven-guard/RavenMedia/RavenMedia.exe",
+      "//brave/out/raven-guard/RavenMedia/org.raven.media.json",
+      "//brave/out/raven-guard/RavenMedia/manifest.json",
+      "//brave/out/raven-guard/RavenMedia/worker.js",
+      "//brave/out/raven-guard/RavenMedia/RavenQuickSave.exe",
+      "//brave/out/raven-guard/RavenMedia/org.raven.quicksave.json",
+      "//brave/out/raven-guard/RavenMedia/MEDIA-NOTICES.txt",
+    ]
+    outputs = [ "$root_out_dir/RavenMedia/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenMedia_media") {
+    sources = [
+      "//brave/out/raven-guard/RavenMedia/media/quick.js",
+      "//brave/out/raven-guard/RavenMedia/media/discovery.js",
+      "//brave/out/raven-guard/RavenMedia/media/hls.js",
+      "//brave/out/raven-guard/RavenMedia/media/tab.js",
+      "//brave/out/raven-guard/RavenMedia/media/worker.js",
+    ]
+    outputs = [ "$root_out_dir/RavenMedia/media/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenMedia_guard") {
+    sources = [
+      "//brave/out/raven-guard/RavenMedia/guard/audio.js",
+      "//brave/out/raven-guard/RavenMedia/guard/picker.js",
+      "//brave/out/raven-guard/RavenMedia/guard/player.js",
+      "//brave/out/raven-guard/RavenMedia/guard/popup.css",
+      "//brave/out/raven-guard/RavenMedia/guard/popup.html",
+      "//brave/out/raven-guard/RavenMedia/guard/popup.js",
+    ]
+    outputs = [ "$root_out_dir/RavenMedia/guard/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenMedia_icons") {
+    sources = [
+      "//brave/out/raven-guard/RavenMedia/icons/16.png",
+      "//brave/out/raven-guard/RavenMedia/icons/32.png",
+      "//brave/out/raven-guard/RavenMedia/icons/48.png",
+      "//brave/out/raven-guard/RavenMedia/icons/128.png",
+      "//brave/out/raven-guard/RavenMedia/icons/audio-16.png",
+      "//brave/out/raven-guard/RavenMedia/icons/audio-32.png",
+      "//brave/out/raven-guard/RavenMedia/icons/audio-48.png",
+    ]
+    outputs = [ "$root_out_dir/RavenMedia/icons/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenMedia_queue") {
+    sources = [
+      "//brave/out/raven-guard/RavenMedia/queue/index.html",
+      "//brave/out/raven-guard/RavenMedia/queue/queue.css",
+      "//brave/out/raven-guard/RavenMedia/queue/queue.js",
+      "//brave/out/raven-guard/RavenMedia/queue/worker.js",
+      "//brave/out/raven-guard/RavenMedia/queue/transfers.js",
+    ]
+    outputs = [ "$root_out_dir/RavenMedia/queue/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenMedia_resume") {
+    sources = [
+      "//brave/out/raven-guard/RavenMedia/resume/video.js",
+      "//brave/out/raven-guard/RavenMedia/resume/worker.js",
+    ]
+    outputs = [ "$root_out_dir/RavenMedia/resume/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenTranslate") {
+    sources = [
+      "//brave/out/raven-guard/RavenTranslate/manifest.json",
+      "//brave/out/raven-guard/RavenTranslate/controller.js",
+      "//brave/out/raven-guard/RavenTranslate/page.js",
+      "//brave/out/raven-guard/RavenTranslate/popup.js",
+      "//brave/out/raven-guard/RavenTranslate/popup.css",
+      "//brave/out/raven-guard/RavenTranslate/popup.html",
+      "//brave/out/raven-guard/RavenTranslate/translate.html",
+      "//brave/out/raven-guard/RavenTranslate/translate.js",
+    ]
+    outputs = [ "$root_out_dir/RavenTranslate/{{source_file_part}}" ]
+  }
+  copy("raven_guard_RavenTranslate_engine") {
+    sources = [
+      "//brave/out/raven-guard/RavenTranslate/engine/index.js",
+      "//brave/out/raven-guard/RavenTranslate/engine/registry.js",
+      "//brave/out/raven-guard/RavenTranslate/engine/worker.js",
+      "//brave/out/raven-guard/RavenTranslate/engine/bergamot-translator-worker.js",
+      "//brave/out/raven-guard/RavenTranslate/engine/bergamot-translator-worker.wasm",
+      "//brave/out/raven-guard/RavenTranslate/engine/NOTICE.txt",
+      "//brave/out/raven-guard/RavenTranslate/engine/LICENSE.txt",
+    ]
+    outputs = [ "$root_out_dir/RavenTranslate/engine/{{source_file_part}}" ]
+  }
+  # End Raven Guard packaging copies
+  action(target_name) {
+    forward_variables_from(invoker, "*", TESTONLY_AND_VISIBILITY)
+    forward_variables_from(invoker, TESTONLY_AND_VISIBILITY)
+    deps += [ "//brave:mini_installer_dependencies" ]
+    # Begin Raven Guard packaging dependencies
+    deps += [
+      ":raven_guard_abpgbgfjeilgidgbehnjbbompbcimfjl",
+      ":raven_guard_adcocjohghhfpidemphmcmlmhnfgikei",
+      ":raven_guard_bbdbpabdgchlfdnodilcdnfhlkmggbaj",
+      ":raven_guard_bfpgedeaaibpoidldhjcknekahbikncb",
+      ":raven_guard_cdbbhgbmjhfnhnmgeddbliobbofkgdhe",
+      ":raven_guard_dkpggglmbjhgjhachikgmohmecomjndo",
+      ":raven_guard_gkboaolpopklhgplhaaiboijnklogmbc",
+      ":raven_guard_iodkpdagapdfkphljnddpjlldadblomo",
+      ":raven_guard_jcfckfokjmopfomnoebdkdhbhcgjfnbi",
+      ":raven_guard_jmfhneobcdckobmonkfjkbknnjjnegoh",
+      ":raven_guard_kihnoaefogbkmblfimmibknnmkllbhlf",
+      ":raven_guard_kngnhekncocklpapdojnmkldddmkfkcb",
+      ":raven_guard_mfddibmblmbccpadfndgakiopmmhebop",
+      ":raven_guard_omagkbhjmgdelnpnlllbjolojcibnifj",
+      ":raven_guard_RavenMedia",
+      ":raven_guard_RavenMedia_media",
+      ":raven_guard_RavenMedia_guard",
+      ":raven_guard_RavenMedia_icons",
+      ":raven_guard_RavenMedia_queue",
+      ":raven_guard_RavenMedia_resume",
+      ":raven_guard_RavenTranslate",
+      ":raven_guard_RavenTranslate_engine",
+    ]
+    inputs += [
+      "//brave/chromium_src/chrome/tools/build/win/create_installer_archive.py",
+      "$root_out_dir/RavenMedia/MEDIA-NOTICES.txt",
+      "$root_out_dir/RavenMedia/RavenMedia.exe",
+      "$root_out_dir/RavenMedia/RavenQuickSave.exe",
+      "$root_out_dir/RavenMedia/guard/audio.js",
+      "$root_out_dir/RavenMedia/guard/picker.js",
+      "$root_out_dir/RavenMedia/guard/player.js",
+      "$root_out_dir/RavenMedia/guard/popup.css",
+      "$root_out_dir/RavenMedia/guard/popup.html",
+      "$root_out_dir/RavenMedia/guard/popup.js",
+      "$root_out_dir/RavenMedia/icons/128.png",
+      "$root_out_dir/RavenMedia/icons/16.png",
+      "$root_out_dir/RavenMedia/icons/32.png",
+      "$root_out_dir/RavenMedia/icons/48.png",
+      "$root_out_dir/RavenMedia/icons/audio-16.png",
+      "$root_out_dir/RavenMedia/icons/audio-32.png",
+      "$root_out_dir/RavenMedia/icons/audio-48.png",
+      "$root_out_dir/RavenMedia/manifest.json",
+      "$root_out_dir/RavenMedia/media/discovery.js",
+      "$root_out_dir/RavenMedia/media/hls.js",
+      "$root_out_dir/RavenMedia/media/quick.js",
+      "$root_out_dir/RavenMedia/media/tab.js",
+      "$root_out_dir/RavenMedia/media/worker.js",
+      "$root_out_dir/RavenMedia/org.raven.media.json",
+      "$root_out_dir/RavenMedia/org.raven.quicksave.json",
+      "$root_out_dir/RavenMedia/queue/index.html",
+      "$root_out_dir/RavenMedia/queue/queue.css",
+      "$root_out_dir/RavenMedia/queue/queue.js",
+      "$root_out_dir/RavenMedia/queue/transfers.js",
+      "$root_out_dir/RavenMedia/queue/worker.js",
+      "$root_out_dir/RavenMedia/resume/video.js",
+      "$root_out_dir/RavenMedia/resume/worker.js",
+      "$root_out_dir/RavenMedia/worker.js",
+      "$root_out_dir/RavenTranslate/controller.js",
+      "$root_out_dir/RavenTranslate/engine/LICENSE.txt",
+      "$root_out_dir/RavenTranslate/engine/NOTICE.txt",
+      "$root_out_dir/RavenTranslate/engine/bergamot-translator-worker.js",
+      "$root_out_dir/RavenTranslate/engine/bergamot-translator-worker.wasm",
+      "$root_out_dir/RavenTranslate/engine/index.js",
+      "$root_out_dir/RavenTranslate/engine/registry.js",
+      "$root_out_dir/RavenTranslate/engine/worker.js",
+      "$root_out_dir/RavenTranslate/manifest.json",
+      "$root_out_dir/RavenTranslate/page.js",
+      "$root_out_dir/RavenTranslate/popup.css",
+      "$root_out_dir/RavenTranslate/popup.html",
+      "$root_out_dir/RavenTranslate/popup.js",
+      "$root_out_dir/RavenTranslate/translate.html",
+      "$root_out_dir/RavenTranslate/translate.js",
+      "$root_out_dir/abpgbgfjeilgidgbehnjbbompbcimfjl/list.txt",
+      "$root_out_dir/abpgbgfjeilgidgbehnjbbompbcimfjl/manifest.json",
+      "$root_out_dir/adcocjohghhfpidemphmcmlmhnfgikei/list.txt",
+      "$root_out_dir/adcocjohghhfpidemphmcmlmhnfgikei/manifest.json",
+      "$root_out_dir/bbdbpabdgchlfdnodilcdnfhlkmggbaj/list.txt",
+      "$root_out_dir/bbdbpabdgchlfdnodilcdnfhlkmggbaj/manifest.json",
+      "$root_out_dir/bfpgedeaaibpoidldhjcknekahbikncb/list.txt",
+      "$root_out_dir/bfpgedeaaibpoidldhjcknekahbikncb/manifest.json",
+      "$root_out_dir/cdbbhgbmjhfnhnmgeddbliobbofkgdhe/list.txt",
+      "$root_out_dir/cdbbhgbmjhfnhnmgeddbliobbofkgdhe/manifest.json",
+      "$root_out_dir/dkpggglmbjhgjhachikgmohmecomjndo/list.txt",
+      "$root_out_dir/dkpggglmbjhgjhachikgmohmecomjndo/manifest.json",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/EasyList.txt",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/GPL-3.0.txt",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/MPL-2.0.txt",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/NOTICE.txt",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/list_catalog.json",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/manifest.json",
+      "$root_out_dir/gkboaolpopklhgplhaaiboijnklogmbc/sources.json",
+      "$root_out_dir/iodkpdagapdfkphljnddpjlldadblomo/list.txt",
+      "$root_out_dir/iodkpdagapdfkphljnddpjlldadblomo/manifest.json",
+      "$root_out_dir/jcfckfokjmopfomnoebdkdhbhcgjfnbi/list.txt",
+      "$root_out_dir/jcfckfokjmopfomnoebdkdhbhcgjfnbi/manifest.json",
+      "$root_out_dir/jmfhneobcdckobmonkfjkbknnjjnegoh/list.txt",
+      "$root_out_dir/jmfhneobcdckobmonkfjkbknnjjnegoh/manifest.json",
+      "$root_out_dir/kihnoaefogbkmblfimmibknnmkllbhlf/list.txt",
+      "$root_out_dir/kihnoaefogbkmblfimmibknnmkllbhlf/manifest.json",
+      "$root_out_dir/kngnhekncocklpapdojnmkldddmkfkcb/list.txt",
+      "$root_out_dir/kngnhekncocklpapdojnmkldddmkfkcb/manifest.json",
+      "$root_out_dir/mfddibmblmbccpadfndgakiopmmhebop/manifest.json",
+      "$root_out_dir/mfddibmblmbccpadfndgakiopmmhebop/resources.json",
+      "$root_out_dir/omagkbhjmgdelnpnlllbjolojcibnifj/list.txt",
+      "$root_out_dir/omagkbhjmgdelnpnlllbjolojcibnifj/manifest.json",
+    ]
+    # End Raven Guard packaging dependencies
+    if (skip_signing) {
+      args += [ "--skip_signing" ]
+    }
+  }
+}
