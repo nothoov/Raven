@@ -3,7 +3,7 @@
 <p align="center">Group your tabs, keep music in the tray and let idle pages sleep.</p>
 <p align="center"><b><a href="https://github.com/nothoov/Raven/releases/latest/download/Raven-Setup-x64.exe">Download Raven Setup · Windows x64</a></b> &nbsp; · &nbsp; <a href="https://github.com/nothoov/Raven/releases/latest">Release notes</a> &nbsp; · &nbsp; <a href="https://discord.gg/89YeTh3zgB">Discord support</a></p>
 
-![Raven Home with the Orbit wallpaper, shortcuts and named tab groups](images/home.png)
+![Raven Home with the Space wallpaper, clock, search and shortcuts](images/home.png)
 
 ## Install Raven
 
@@ -12,6 +12,8 @@
 1. [Download Raven Setup](https://github.com/nothoov/Raven/releases/latest/download/Raven-Setup-x64.exe) and run **Raven-Setup-x64.exe**.
 2. Choose whether to add a desktop shortcut, then select **Install Raven**. Setup downloads and verifies the browser for your Windows account.
 3. Select **Finish** and open Raven from Start. Your default browser stays the same.
+
+**Already on the original 0.1?** This refresh keeps the same version, so the updater skips it. Exit Raven, including the tray player. Download the new Setup into a folder without the old ZIP, run it and select **Install Raven**. Your profile stays on this PC.
 
 **Already using a preview build?** Exit Raven from the tray and run Setup once to switch to the release channel. Your local browser profile stays on your PC. Open **raven://settings/help** to check the version.
 
@@ -63,7 +65,16 @@ For direct file links, open **Queue** on a new tab. Paste the links, add them to
 
 Open **Settings → Profile and accounts → Import bookmarks and settings** to copy supported data from a detected Brave, Chrome, Edge or Firefox profile. You can also import a bookmarks HTML file. Use the separate password manager import for passwords. Existing sign-in sessions stay in the original browser.
 
-On a new tab, select **Customize** to pick a wallpaper or local photo, change the clock and shortcuts, or opt into resume for supported videos of at least ten minutes.
+Use the arrows in the lower right of a new tab to switch between **Space**, **Carnival**, **Vibes**, **Gaming** and the quieter **Ink** background. The four illustrated scenes feature the Raven wing and work offline.
+
+<p align="center">
+  <img width="49%" src="images/carnival.png" alt="Raven Home with the wing lighting a Ferris wheel">
+  <img width="49%" src="images/vibes.png" alt="Raven Home with a sunset music studio">
+  <img width="49%" src="images/gaming.png" alt="Raven Home with a neon racing scene">
+  <img width="49%" src="images/customize.png" alt="The wallpaper picker in Customize Raven">
+</p>
+
+Click the wallpaper name to open **Customize Raven**. Choose a local photo, show or hide the clock and shortcuts, or opt into resume for videos of at least ten minutes. Press **/** to focus search on a new tab.
 
 ## Updates and verification
 
