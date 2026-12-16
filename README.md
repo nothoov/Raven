@@ -14,7 +14,7 @@
 
 ## Keep listening while you work
 
-Press **Ctrl+Shift+M** to open **Raven Player**. You can pause, skip tracks on supported playlists, repeat a song or change the volume without switching tabs.
+Press **Ctrl+Shift+M** to open **Raven Player** or bring it back to the front. You can pause, skip tracks on supported playlists, repeat a song or change the volume without switching tabs.
 
 When you close the browser window, choose **Keep playing**. Raven keeps the music tab open in the background. Close the player to send it to the Windows notification area, then click the Raven icon to bring it back. If the browser window is still open, closing the player leaves playback on the page.
 
@@ -62,7 +62,13 @@ Run [Raven-1.101.63-Setup-x64.exe](https://github.com/nothoov/Raven/releases/dow
 
 If Raven is already installed, close its windows and exit any player in the notification area before choosing **Reinstall and open Raven**. Your bookmarks, passwords and settings stay in place.
 
-This build is unsigned. Windows may show an unknown publisher warning. Check [Releases](https://github.com/nothoov/Raven/releases) for updates. Raven doesn’t update automatically.
+The Windows installer is unsigned. Windows may show an unknown publisher warning.
+
+## Updates
+
+When you open the first regular window after starting Raven, it checks [GitHub Releases](https://github.com/nothoov/Raven/releases) once. If there’s a newer version, choose **Download** to get the installer or **Skip** to dismiss that version. A skipped update stays available under **Settings → About Raven**. You decide when to run the installer.
+
+If you installed the first 1.101.63 build, run the refreshed Setup above once to get automatic checks for future releases.
 
 ## Uninstall
 
@@ -70,4 +76,6 @@ Run Setup again and choose **Uninstall Raven**, or open **Settings → Apps → 
 
 ## Support and licensing
 
-For help or a copy of the source covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/), contact [Raven support on Discord](https://discord.gg/89YeTh3zgB). For source requests, include the version from **Settings → About Raven**. The covered source is available at no charge.
+Contact [Raven Support on Discord](https://discord.gg/89YeTh3zgB) and include the version shown in **Settings → About Raven**.
+
+The [MPL-covered source for this release](https://github.com/nothoov/Raven/tree/mpl-1.101.63) is available at no charge under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). [Source for the first 1.101.63 build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) is also available. Each source README lists the matching Setup checksum. You can also request the covered source on Discord.
