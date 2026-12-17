@@ -4,7 +4,7 @@
 <p align="center">A browser with a floating music player, built-in ad and tracker blocking, and on-device page translation.</p>
 
 <p align="center">
-  <strong><a href="https://github.com/nothoov/Raven/releases/download/v1.101.64/Raven-1.101.64-Setup-x64.exe">Download Raven 1.101.64 for Windows x64</a></strong> ·
+  <strong><a href="https://github.com/nothoov/Raven/releases/download/v1.101.65/Raven-1.101.65-Setup-x64.exe">Download Raven 1.101.65 for Windows x64</a></strong> ·
   <a href="#install">Installation</a> ·
   <a href="https://github.com/nothoov/Raven/releases">Releases</a> ·
   <a href="https://discord.gg/89YeTh3zgB">Discord</a>
@@ -75,7 +75,7 @@ Use the arrows in the lower-right corner of a new tab to change the background. 
 
 ## Install
 
-Run [Raven-1.101.64-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.64/Raven-1.101.64-Setup-x64.exe) on Windows x64. On a fresh install, choose **Browse** to pick a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when it finishes.
+Run [Raven-1.101.65-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.65/Raven-1.101.65-Setup-x64.exe) on Windows x64. On a fresh install, choose **Browse** to pick a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when it finishes.
 
 To change the installation folder later, uninstall Raven with the browsing data box unchecked, then run Setup again and choose a new folder.
 
@@ -83,9 +83,11 @@ Windows may list the installer’s publisher as unknown. Raven verifies its own 
 
 ## Updates
 
-Starting with 1.101.64, installed copies of Raven check [GitHub Releases](https://github.com/nothoov/Raven/releases) at startup. Raven downloads and verifies updates in the background. Choose **Restart now** when the update is ready, or keep browsing and let Raven finish the next time you open it. You can skip a version while it downloads in **Settings → About Raven** and resume it there later.
+- **If you installed 1.101.64**, open Raven once 1.101.65 is available to download it in the background. Choose **Restart now** when prompted, or let Raven finish the next time you open it.
+- **Raven 1.101.63** needs a manual update. Close Raven and exit Raven Player in the Windows notification area, then run [Setup](#install).
+- **Portable copies** use manual updates.
 
-To update from 1.101.63, download [Raven 1.101.64](https://github.com/nothoov/Raven/releases/tag/v1.101.64), close all Raven windows and exit Raven Player in the Windows notification area. Run Setup and choose **Reinstall and open Raven** if prompted. Setup keeps your installation folder, bookmarks, passwords and settings.
+GitHub’s **Latest** label will stay on 1.101.65 so anyone still using 1.101.64 can get this update. Starting with 1.101.65, Raven checks the [stable releases](https://github.com/nothoov/Raven/releases) at startup and verifies each update’s signature before installation. You can skip a download in **Settings → About Raven** and resume it there later.
 
 ## Uninstall
 
@@ -95,4 +97,4 @@ Run Setup again and choose **Uninstall Raven**, or open **Settings → Apps → 
 
 Contact [Raven Support on Discord](https://discord.gg/89YeTh3zgB) and include the version shown in **Settings → About Raven**.
 
-Source covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) is available at no charge for [Raven 1.101.64](https://github.com/nothoov/Raven/tree/mpl-1.101.64) and [Raven 1.101.63](https://github.com/nothoov/Raven/tree/mpl-1.101.63). For earlier copies of 1.101.63, see the [first build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) or [source history](https://github.com/nothoov/Raven/commits/mpl-1.101.63/). Each source README lists the matching installer checksum. You can also request the covered source on Discord.
+Find the source covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) for [Raven 1.101.65](https://github.com/nothoov/Raven/tree/mpl-1.101.65), [Raven 1.101.64](https://github.com/nothoov/Raven/tree/mpl-1.101.64), and [Raven 1.101.63](https://github.com/nothoov/Raven/tree/mpl-1.101.63). For earlier copies of 1.101.63, see the [first build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) or [source history](https://github.com/nothoov/Raven/commits/mpl-1.101.63/). Each source README lists the matching installer checksum. You can also request the covered source on Discord.
