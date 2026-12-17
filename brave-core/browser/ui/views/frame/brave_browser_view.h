@@ -92,6 +92,8 @@ class BraveBrowserView : public BrowserView,
   METADATA_HEADER(BraveBrowserView, BrowserView)
  public:
   explicit BraveBrowserView(BrowserWindowInterface* browser);
+  static views::View* RavenMenuFor(views::View* owner);
+  void UpdateRavenMenuBar();
   BraveBrowserView(const BraveBrowserView&) = delete;
   BraveBrowserView& operator=(const BraveBrowserView&) = delete;
   ~BraveBrowserView() override;

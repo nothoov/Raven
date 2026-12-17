@@ -8,6 +8,7 @@
 #include <string>
 
 #include "base/feature_list.h"
+#include "base/time/time.h"
 #include "brave/browser/brave_browser_features.h"
 #include "brave/browser/brave_shields/brave_shields_web_contents_observer.h"
 #include "brave/browser/new_tab/new_tab_shows_options.h"
@@ -301,6 +302,7 @@ void RegisterProfilePrefsForMigration(
 
   // Restore "Other Bookmarks" migration
   registry->RegisterBooleanPref(kOtherBookmarksMigrated, false);
+  registry->RegisterBooleanPref("raven.show_menu_bar", false);
 
 #if BUILDFLAG(ENABLE_BRAVE_NEWS)
   // Added 05/2021
@@ -421,6 +423,8 @@ void RegisterProfilePrefsForMigration(
 }
 
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+  registry->RegisterBooleanPref("raven.primary_browser.dismissed", false);
+  registry->RegisterTimePref("raven.primary_browser.last_shown", base::Time());
   brave_shields::BraveShieldsWebContentsObserver::RegisterProfilePrefs(
       registry);
 

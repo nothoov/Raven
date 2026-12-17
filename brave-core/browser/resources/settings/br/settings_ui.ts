@@ -537,7 +537,7 @@ const ravenOptions = new Set([
   'settings.a11y.enable_main_node_annotations', 'settings.a11y.focus_highlight',
   'settings.a11y.overscroll_history_navigation', 'tab_scroll_buttons.pinned_to_tabstrip',
   'tab_search.pinned_to_tabstrip', 'translate.enabled', 'universal_optout.enabled',
-  'raven.autocomplete_enabled', 'raven.ask_widevine_install', 'raven.de_amp.enabled',
+  'raven.darker_mode', 'raven.show_menu_bar', 'raven.autocomplete_enabled', 'raven.ask_widevine_install', 'raven.de_amp.enabled',
   'raven.debounce.enabled', 'raven.enable_closing_last_tab', 'raven.enable_window_closing_confirm',
   'raven.location_bar_is_wide', 'raven.new_tab_page.show_background_image',
   'raven.new_tab_page.show_clock', 'raven.omnibox.bookmark_suggestions_enabled',
@@ -804,6 +804,40 @@ function addAlertCenter(this: SettingsUiElement) {
   alertCenter.style.zIndex = '1'
   this.shadowRoot.prepend(alertCenter)
 }
+
+// The shell owns the settings palette, including nested cards and the drawer.
+// Let CSS handle color-mode and accessibility changes without extra observers.
+const ravenOledStyle = css`
+  @media (prefers-color-scheme: dark) and (forced-colors: none) {
+    :host-context(html[raven-oled]) {
+      --rv-bg: #000;
+      --rv-side: #000;
+      --rv-sheet: #000;
+      --rv-line: #34343b;
+      --rv-hover: #18181e;
+      --rv-select: #29243a;
+      --rv-shadow: 0 0 0 transparent;
+      --cr-dialog-background-color: #000;
+      --cr-menu-background-color: #000;
+      --cr-dropdown-background-color: #000;
+      background: #000;
+    }
+  }
+`
+injectStyle(SettingsUiElement, ravenOledStyle)
+
+const ravenOledPref = 'brave.darker_mode'
+function showRavenOled(pref?: chrome.settingsPrivate.PrefObject) {
+  const root = document.documentElement
+  root.toggleAttribute('raven-oled', pref?.value === true)
+  root.toggleAttribute('raven-oled-unavailable', !pref)
+}
+chrome.settingsPrivate.onPrefsChanged.addListener(prefs => {
+  const changed = prefs.find(pref => pref.key === ravenOledPref)
+  if (changed) showRavenOled(changed)
+})
+// Disabled feature flags skip registration of this pref for the entire run.
+chrome.settingsPrivate.getPref(ravenOledPref).then(showRavenOled, () => showRavenOled())
 
 const connectedCallback = SettingsUiElement.prototype.connectedCallback
 SettingsUiElement.prototype.connectedCallback = function() {

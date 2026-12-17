@@ -205,6 +205,10 @@ base::DictValue Transfer(Profile* profile, const base::Value* incoming) {
 }
 }  // namespace raven_backup
 
+#if BUILDFLAG(IS_WIN)
+void RavenHandleUpdateAction(const std::string& action);
+#endif
+
 BraveAppearanceHandler::BraveAppearanceHandler() = default;
 
 BraveAppearanceHandler::~BraveAppearanceHandler() {
@@ -216,6 +220,7 @@ BraveAppearanceHandler::~BraveAppearanceHandler() {
 // TODO(simonhong): Use separate handler for NTP settings.
 void BraveAppearanceHandler::RegisterMessages() {
   profile_ = Profile::FromWebUI(web_ui());
+// Raven release handler begin
   web_ui()->RegisterMessageCallback(
       "getRavenReleaseStatus",
       base::BindRepeating(
@@ -232,6 +237,20 @@ void BraveAppearanceHandler::RegisterMessages() {
             handler->ResolveJavascriptCallback(args[0], base::Value(status));
           },
           base::Unretained(this)));
+#if BUILDFLAG(IS_WIN)
+  web_ui()->RegisterMessageCallback(
+      "ravenUpdateRequiringGesture",
+      base::BindRepeating(
+          [](BraveAppearanceHandler* handler, const base::ListValue& args) {
+            if (handler->profile_->IsRegularProfile() &&
+                !handler->profile_->IsOffTheRecord() && args.size() == 1U &&
+                args[0].is_string()) {
+              RavenHandleUpdateAction(args[0].GetString());
+            }
+          },
+          base::Unretained(this)));
+#endif
+// Raven release handler end
   // Raven profile transfer
   web_ui()->RegisterMessageCallback(
       "ravenTransferBookmarks",

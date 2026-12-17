@@ -123,7 +123,7 @@ interface NewTabPageHandler {
   GetCustomBackgrounds() => (array<string> backgrounds);
 
   // Returns the user-selected or default background.
-  GetSelectedBackground() => (SelectedBackground? background);
+  GetSelectedBackground() => (SelectedBackground? background, bool raven_oled);
 
   // Returns New Tab Takeover background info, if a New Tab Takeover should be
   // displayed to the user.

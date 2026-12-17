@@ -35,6 +35,7 @@ export type Background =
 
 export interface BackgroundState {
   initialized: boolean
+  ravenOled: boolean
   backgroundsEnabled: boolean
   backgroundsCustomizable: boolean
   newTabTakeoversEnabled: boolean
@@ -95,6 +96,7 @@ export type BackgroundStore = StateStore<BackgroundState>
 export function defaultBackgroundStore(): BackgroundStore {
   return createStateStore<BackgroundState>({
     initialized: false,
+    ravenOled: false,
     backgroundsEnabled: true,
     backgroundsCustomizable: true,
     newTabTakeoversEnabled: true,

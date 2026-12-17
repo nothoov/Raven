@@ -5,10 +5,12 @@
 
 import * as React from 'react'
 
+import useMediaQuery from '$web-common/useMediaQuery'
 import { loadImage } from '../../lib/image_loader'
 import { RichMediaBackground } from './rich_media_background'
 
 import {
+  useBackgroundState,
   useCurrentBackground,
   useBackgroundActions,
 } from '../../context/background_context'
@@ -18,8 +20,13 @@ import { style } from './background.style'
 export function Background() {
   const actions = useBackgroundActions()
   const currentBackground = useCurrentBackground()
+  const oled = useBackgroundState((s) => s.ravenOled)
+  const dark = useMediaQuery('(prefers-color-scheme: dark)')
 
   function renderBackground() {
+    if (oled && dark) {
+      return <div className='raven-oled-background' />
+    }
     if (!currentBackground) {
       return <ColorBackground colorValue='transparent' />
     }
@@ -82,13 +89,16 @@ function ImageBackground(props: ImageBackgroundProps) {
   // background and only update the background CSS variable when the image has
   // finished loading.
   React.useEffect(() => {
+    let active = true
     loadImage(props.url).then((loaded) => {
+      if (!active) return
       if (loaded) {
         setBackgroundVariable(`url(${CSS.escape(props.url)})`)
       } else if (props.onLoadError) {
         props.onLoadError()
       }
     })
+    return () => { active = false }
   }, [props.url])
 
   const classNames = ['image-background']

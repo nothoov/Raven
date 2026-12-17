@@ -10,18 +10,21 @@ import type { PropertyValues } from '//resources/lit/v3_0/lit.rollup.js'
 import { SettingsAboutPageElement } from '../about_page/about_page.js'
 import { sendWithPromise } from 'chrome://resources/js/cr.js'
 
+// Raven release about begin
 // Never initiate a second check from Settings. The process-wide checker also
-// keeps skipped releases available here for an explicit download.
+// owns the installer. Only send fixed action names on explicit clicks.
 const ravenReleaseStatus = async (host: HTMLElement, installed: string) => {
   host.setAttribute('role', 'status')
-  for (let retry = 0; retry < 17; ++retry) {
+  let previousState = ''
+  let checks = 0
+  for (;;) {
     let result: string
     try {
       result = await sendWithPromise<string>('getRavenReleaseStatus')
     } catch {
       break
     }
-    if (result === 'checking') {
+    if (result === 'checking' && ++checks < 17) {
       host.textContent = 'Checking for updates…'
       await new Promise<void>(resolve => window.setTimeout(resolve, 1000))
       continue
@@ -37,26 +40,77 @@ const ravenReleaseStatus = async (host: HTMLElement, installed: string) => {
     const valid = (s: string) =>
       /^(?:0|[1-9][0-9]{0,9})(?:\.(?:0|[1-9][0-9]{0,9})){2}$/.test(s) &&
       s.split('.').every(n => Number(n) <= 4294967295)
-    if (valid(installed) && valid(result)) {
+    if (result === 'unverified') {
+      host.textContent = 'Raven could not verify this update. No changes were made.'
+      return
+    }
+    const fields = result.split(':')
+    const phase = fields.length === 2 ? fields[0] : 'manual'
+    const version = fields.length === 2 ? fields[1] : result
+    if (valid(installed) && valid(version)) {
       const previous = installed.split('.').map(Number)
-      const next = result.split('.').map(Number)
+      const next = version.split('.').map(Number)
       const diff = next.findIndex((n, i) => n !== previous[i])
       if (diff >= 0 && next[diff] > previous[diff]) {
-        const download = document.createElement('a')
-        download.id = 'raven-download-release'
-        download.target = '_blank'
-        download.rel = 'noopener noreferrer'
-        download.href = 'https://github.com/nothoov/Raven/releases/download/v' +
-            result + '/Raven-' + result + '-Setup-x64.exe'
-        download.textContent = 'Download for Windows'
-        host.replaceChildren('Raven ' + result + ' is available. ', download)
-        return
+        const label = 'Raven ' + version
+        if (phase === 'manual') {
+          const download = document.createElement('a')
+          download.id = 'raven-download-release'
+          download.target = '_blank'
+          download.rel = 'noopener noreferrer'
+          download.href = 'https://github.com/nothoov/Raven/releases/download/v' +
+              version + '/Raven-' + version + '-Setup-x64.exe'
+          download.textContent = 'Download for Windows'
+          host.replaceChildren(label + ' is available. ', download)
+          return
+        }
+        const action = (message: string, text: string, command: string) => {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.className = 'raven-update-action'
+          button.textContent = text
+          button.onclick = () => {
+            chrome.send('ravenUpdateRequiringGesture', [command])
+            // An in-flight download already has a status refresh pending.
+            if (command === 'resume') {
+              button.disabled = true
+              window.setTimeout(() => {
+                if (host.isConnected) void ravenReleaseStatus(host, installed)
+              }, 250)
+            }
+          }
+          host.replaceChildren(message + ' ', button)
+        }
+        if (phase === 'ready') {
+          action(label + ' is ready. Restart to finish updating.', 'Restart now', 'restart')
+          return
+        }
+        if (phase === 'failed' || phase === 'skipped') {
+          action(phase === 'failed' ? 'Could not update to ' + label + '.' :
+            'You skipped ' + label + '.', phase === 'failed' ? 'Retry' : 'Update now', 'resume')
+          return
+        }
+        if (phase === 'downloading' || phase === 'installing' || phase === 'preparing') {
+          if (previousState !== result) {
+            if (phase === 'downloading') {
+              action('Downloading ' + label + '…', 'Skip this version', 'skip')
+            } else {
+              host.textContent = (phase === 'installing' ? 'Installing ' : 'Preparing ') +
+                  label + '…'
+            }
+            previousState = result
+          }
+          await new Promise<void>(resolve => window.setTimeout(resolve, 1000))
+          if (!host.isConnected) return
+          continue
+        }
       }
     }
     break
   }
   host.textContent = 'Unable to check for updates. Raven will try again next time you start it.'
 }
+// Raven release about end
 
 injectStyle(SettingsAboutPageElement, css`
   .cr-row.first {
@@ -96,6 +150,19 @@ injectStyle(SettingsAboutPageElement, css`
     text-decoration: underline;
   }
 
+  .raven-update-action {
+    background: #c1afff;
+    color: #18112c;
+    border: none;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 9px;
+    padding: 7px 13px;
+    cursor: pointer;
+    margin-inline-start: 6px;
+  }
+  .raven-update-action:hover { background: #d4c8ff; }
+  .raven-update-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .raven-update-note {
     padding-block-start: 6px;
     font-size: 13px;
@@ -219,7 +286,7 @@ const modifyAboutPage = (root: ShadowRoot) => {
       const links = document.createElement('nav')
       for (const [label, url] of [
         ['Mozilla Public License 2.0', 'https://www.mozilla.org/MPL/2.0/'],
-        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.63'],
+        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.64'],
         ['Open source credits', 'chrome://credits/'],
         ['Original notices and source', 'chrome://version/#notices'],
       ] as const) {

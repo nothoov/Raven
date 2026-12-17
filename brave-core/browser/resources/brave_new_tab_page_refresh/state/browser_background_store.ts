@@ -45,7 +45,9 @@ export function createBackgroundStore() {
   }
 
   async function updateSelectedBackground() {
-    const { background } = await handler.getSelectedBackground()
+    const { background, ravenOled } = await handler.getSelectedBackground()
+    document.documentElement.dataset.ravenOled = String(ravenOled)
+    store.update({ ravenOled })
     if (background) {
       store.update({ selectedBackground: background })
     }

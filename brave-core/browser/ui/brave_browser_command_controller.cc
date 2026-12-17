@@ -23,6 +23,7 @@
 #include "brave/browser/ui/sidebar/sidebar_utils.h"
 #include "brave/browser/ui/tabs/brave_tab_strip_model.h"
 #include "brave/browser/ui/views/frame/brave_browser_view.h"
+#include "brave/browser/ui/views/frame/brave_system_menu_model_builder.h"
 #include "brave/browser/ui/views/toolbar/brave_toolbar_view.h"
 #include "brave/browser/ui/views/toolbar/screenshot_button.h"
 #include "brave/components/ai_chat/core/common/buildflags/buildflags.h"
@@ -453,6 +454,10 @@ void BraveBrowserCommandController::InitBraveCommandState() {
   }
 
   UpdateCommandEnabled(IDC_FORCE_PASTE, true);
+  UpdateCommandEnabled(raven::kToggleMenuBar,
+                       browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+                           !browser_->GetProfile()->GetPrefs()->IsManagedPreference(
+                               raven::kShowMenuBarPref));
 
   UpdateCommandForFocusMode();
 }
@@ -959,6 +964,12 @@ bool BraveBrowserCommandController::ExecuteBraveCommandWithDisposition(
     }
     case IDC_FORCE_PASTE: {
       brave::ForcePasteInBrowser(base::to_address(browser_));
+      break;
+    }
+    case raven::kToggleMenuBar: {
+      PrefService* prefs = browser_->GetProfile()->GetPrefs();
+      prefs->SetBoolean(raven::kShowMenuBarPref,
+                        !prefs->GetBoolean(raven::kShowMenuBarPref));
       break;
     }
     case IDC_TOGGLE_FOCUS_MODE:

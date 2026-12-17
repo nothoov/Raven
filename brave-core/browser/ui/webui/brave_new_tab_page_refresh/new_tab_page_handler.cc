@@ -37,6 +37,7 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "brave/browser/ui/darker_theme/pref_names.h"
 #include "chrome/common/pref_names.h"
 #include "components/omnibox/browser/autocomplete_input.h"
 #include "components/prefs/pref_service.h"
@@ -171,7 +172,10 @@ void NewTabPageHandler::GetCustomBackgrounds(
 
 void NewTabPageHandler::GetSelectedBackground(
     GetSelectedBackgroundCallback callback) {
-  std::move(callback).Run(background_facade_->GetSelectedBackground());
+  const auto* oled_pref = pref_service_->FindPreference(
+      darker_theme::prefs::kBraveDarkerMode);
+  std::move(callback).Run(background_facade_->GetSelectedBackground(),
+                          oled_pref && oled_pref->GetValue()->GetBool());
 }
 
 void NewTabPageHandler::GetNewTabTakeoverBackground(

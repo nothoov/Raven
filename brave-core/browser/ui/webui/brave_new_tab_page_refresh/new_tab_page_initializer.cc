@@ -28,6 +28,7 @@
 #include "brave/components/ntp_background_images/browser/features.h"
 #include "brave/components/ntp_background_images/browser/ntp_custom_images_source.h"
 #include "chrome/browser/browser_process.h"
+#include "brave/browser/ui/darker_theme/pref_names.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/regional_capabilities/regional_capabilities_service_factory.h"
@@ -196,6 +197,11 @@ void NewTabPageInitializer::AddCSPOverrides() {
 void NewTabPageInitializer::AddLoadTimeValues() {
   auto* profile = GetProfile();
   auto* prefs = profile->GetPrefs();
+
+  const auto* oled_pref = prefs->FindPreference(
+      darker_theme::prefs::kBraveDarkerMode);
+  source_->AddString("ravenOled",
+      oled_pref && oled_pref->GetValue()->GetBool() ? "true" : "false");
 
   source_->AddBoolean(
       "customBackgroundFeatureEnabled",

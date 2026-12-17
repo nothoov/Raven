@@ -12,6 +12,7 @@
 #include "brave/components/brave_private_new_tab/resources/page/grit/brave_private_new_tab_generated_map.h"
 #include "brave/components/brave_private_new_tab_ui/common/constants.h"
 #include "brave/components/brave_private_new_tab_ui/common/pref_names.h"
+#include "brave/browser/ui/darker_theme/pref_names.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/grit/brave_components_resources.h"
 #include "components/prefs/pref_service.h"
@@ -48,6 +49,10 @@ BravePrivateNewTabUI::BravePrivateNewTabUI(content::WebUI* web_ui)
     source->AddString(str.name, l10n_str);
   }
 
+  const auto* oled_pref = profile->GetPrefs()->FindPreference(
+      darker_theme::prefs::kBraveDarkerMode);
+  source->AddString("ravenOled",
+      oled_pref && oled_pref->GetValue()->GetBool() ? "true" : "false");
   source->AddBoolean("isWindowTor", profile->IsTor());
   source->AddBoolean(
       "infoCardsDismissed",

@@ -50,7 +50,7 @@ def CopyAllFilesToStagingDir(
     guard_files = {
         'RavenMedia/MEDIA-NOTICES.txt': 'b0d9d0ea9199f9b0d8cbf262a19da069ca89ddfb4cd1b92f5528cbc09a3c3e5f',
         'RavenMedia/RavenMedia.exe': '739a32108085a26d53261aaf538829a45c88a814889c4188e19f9e13d8cd4dd5',
-        'RavenMedia/RavenQuickSave.exe': 'f9f883113e6b8b7b5f30ed001411423a3fa5491d14538bbb65e701ca253ccd94',
+        'RavenMedia/RavenQuickSave.exe': '3b450a05b8aa3f06e9baebc94f585e2d4d45fcd6bb65b0edf6a810c2227cd3f9',
         'RavenMedia/guard/audio.js': '9e0efb69349816fe3e6315f15448d5475b99bf377b97365f6af8484c010249b7',
         'RavenMedia/guard/picker.js': '2057f18a04571b69c208f003c08a5e58662461445fc80c40ef3e4a7bbc919ae8',
         'RavenMedia/guard/player.js': '09903bf0763493b8fda64336ae5b426b6c03ed0263fa74d512295bd166168f78',

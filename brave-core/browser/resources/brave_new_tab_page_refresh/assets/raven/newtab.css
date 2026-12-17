@@ -790,3 +790,45 @@
 @media (forced-colors: active) {
   #mountPoint .raven-private-brand img { filter: none; }
 }
+
+/* OLED is a presentation choice. Keep the selected scene, shortcuts and
+   wallpaper picker intact, including their accent and keyboard focus rings. */
+@media (prefers-color-scheme: dark) and (forced-colors: none) {
+  html[data-raven-oled="true"] {
+    background: #000;
+    body, #root, #root .raven-oled-background,
+    #root .image-background, #root .color-background,
+    #mountPoint .raven-private {
+      background: #000;
+      --window-background: #000;
+    }
+    #root { --raven-tint: none; }
+    #root .raven-stage {
+      --panel: #000;
+      --field: #000;
+      --input: #0e0e13;
+      --utility: #000;
+      --shadow: none;
+      --outline: #ffffff52;
+    }
+    #root .raven-stage header nav,
+    #root .raven-stage .shortcut > :first-child,
+    #root .raven-stage #add,
+    #root #raven-cards > .ntp-widget,
+    #root #raven-cards > .ntp-widget:has(.raven-news),
+    #root .panel-body:has(.raven-options),
+    #root .panel-body:has(.raven-options) > section > div {
+      background: #000;
+      border-color: #ffffff38;
+    }
+    #root .raven-stage .shortcut:is(:hover,:focus-within) > :first-child,
+    #root .raven-stage #add:hover,
+    #root .raven-options {
+      background: #111116;
+    }
+    #root .raven-gallery #customize span::before {
+      content: "OLED · ";
+      color: var(--light);
+    }
+  }
+}

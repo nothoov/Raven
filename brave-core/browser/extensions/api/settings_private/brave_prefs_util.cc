@@ -167,6 +167,7 @@ const PrefsUtil::TypedPrefMap& BravePrefsUtil::GetAllowlistedKeys() {
   // appearance prefs
   (*s_brave_allowlist)[kShowBookmarksButton] = settings_api::PrefType::kBoolean;
   (*s_brave_allowlist)[kShowSidePanelButton] = settings_api::PrefType::kBoolean;
+  (*s_brave_allowlist)["brave.darker_mode"] = settings_api::PrefType::kBoolean;
 #if BUILDFLAG(ENABLE_BRAVE_NEWS)
   (*s_brave_allowlist)[brave_news::prefs::kShouldShowToolbarButton] =
       settings_api::PrefType::kBoolean;
@@ -218,6 +219,7 @@ const PrefsUtil::TypedPrefMap& BravePrefsUtil::GetAllowlistedKeys() {
   (*s_brave_allowlist)[debounce::prefs::kDebounceEnabled] =
       settings_api::PrefType::kBoolean;
   // new tab prefs
+  (*s_brave_allowlist)["raven.show_menu_bar"] = settings_api::PrefType::kBoolean;
 #if BUILDFLAG(ENABLE_BRAVE_ADS)
   (*s_brave_allowlist)[brave_ads::prefs::kSponsoredEnabled] =
       settings_api::PrefType::kBoolean;

@@ -35,47 +35,48 @@ namespace tabs {
 namespace {
 
 // Copied into the standard tab mixer after the toolbar and omnibox mixers.
-// Do not override the user's color choice, alternate themes, PWAs, private
-// windows, system high contrast, or any of the browser's security colors.
+// Leave extension themes, PWAs, private windows, forced colors and security
+// colors alone. The optional OLED palette takes precedence over accent tint.
 void ApplyRavenPalette(ui::ColorMixer& mixer, const ui::ColorProviderKey& key) {
   using Key = ui::ColorProviderKey;
   if (key.custom_theme || key.app_controller ||
       key.contrast_mode != Key::ContrastMode::kNormal ||
-      key.forced_colors != Key::ForcedColors::kNone ||
-      ShouldUseAccentTintedPalette(key)) {
+      key.forced_colors != Key::ForcedColors::kNone) {
     return;
   }
-#if defined(TOOLKIT_VIEWS)
-  if (key.scheme_variant == Key::SchemeVariant::kDarker) {
-    return;
-  }
-#endif
-
   const bool dark = key.color_mode == Key::ColorMode::kDark;
-  const SkColor frame = dark ? 0xff10111b : 0xffe7e6ef;
-  const SkColor bar = dark ? 0xff1c1d2d : 0xfffbfaff;
-  const SkColor field = dark ? 0xff0e0e18 : 0xffefedf7;
-  const SkColor panel = dark ? 0xff141421 : 0xfffcfbff;
-  const SkColor divider = dark ? 0xff393946 : 0xffd7d4e5;
-  const SkColor hover = dark ? 0xff30303d : 0xffefedf8;
-  const SkColor selected = dark ? 0xff3b354e : 0xffe6dfff;
+#if defined(TOOLKIT_VIEWS)
+  const bool oled = dark && key.scheme_variant == Key::SchemeVariant::kDarker;
+#else
+  constexpr bool oled = false;
+#endif
+  if (!oled && ShouldUseAccentTintedPalette(key)) {
+    return;
+  }
+  const SkColor frame = oled ? SK_ColorBLACK : dark ? 0xff10111b : 0xffe7e6ef;
+  const SkColor bar = oled ? SK_ColorBLACK : dark ? 0xff1c1d2d : 0xfffbfaff;
+  const SkColor field = oled ? SK_ColorBLACK : dark ? 0xff0e0e18 : 0xffefedf7;
+  const SkColor panel = oled ? SK_ColorBLACK : dark ? 0xff141421 : 0xfffcfbff;
+  const SkColor divider = oled ? 0xff34343b : dark ? 0xff393946 : 0xffd7d4e5;
+  const SkColor hover = oled ? 0xff18181e : dark ? 0xff30303d : 0xffefedf8;
+  const SkColor selected = oled ? 0xff29243a : dark ? 0xff3b354e : 0xffe6dfff;
   const SkColor text = dark ? 0xfffaf9ff : 0xff22222d;
   const SkColor icon = dark ? 0xffe4e4f0 : 0xff393845;
   const SkColor muted = dark ? 0xffacacbc : 0xff626174;
   const SkColor accent = dark ? 0xffc1afff : 0xff6649be;
-  const SkColor active_tab = dark ? 0xff292a40 : 0xfffefcff;
+  const SkColor active_tab = oled ? 0xff1e1c29 : dark ? 0xff292a40 : 0xfffefcff;
   const SkColor active_text = dark ? 0xffeeeeff : 0xff282044;
-  const SkColor resting_tab = dark ? 0xff1c1d23 : 0xfff8f6ff;
-  const SkColor search_button = dark ? 0xff343445 : 0xfffefcff;
-  const SkColor rail = dark ? 0xff181521 : 0xfff2f0fa;
-  const SkColor rail_hover = dark ? 0xff31293f : 0xffe6dff6;
-  const SkColor rail_selected = dark ? 0xff473762 : 0xffd7c9f8;
-  const SkColor rail_divider = dark ? 0xff463a59 : 0xffcec4e6;
+  const SkColor resting_tab = oled ? SK_ColorBLACK : dark ? 0xff1c1d23 : 0xfff8f6ff;
+  const SkColor search_button = oled ? hover : dark ? 0xff343445 : 0xfffefcff;
+  const SkColor rail = oled ? SK_ColorBLACK : dark ? 0xff181521 : 0xfff2f0fa;
+  const SkColor rail_hover = oled ? hover : dark ? 0xff31293f : 0xffe6dff6;
+  const SkColor rail_selected = oled ? selected : dark ? 0xff473762 : 0xffd7c9f8;
+  const SkColor rail_divider = oled ? divider : dark ? 0xff463a59 : 0xffcec4e6;
 
   // The same surfaces are used for native confirmations, toolbar bubbles,
   // lists and inputs. Keep warning, validation and disabled states distinct.
   const SkColor on_accent = dark ? 0xff18112c : 0xffffffff;
-  const SkColor inset = dark ? 0xff232339 : 0xffefedf9;
+  const SkColor inset = oled ? 0xff101014 : dark ? 0xff232339 : 0xffefedf9;
   const SkColor focus = dark ? 0xff83eaf9 : 0xff006f82;
   mixer[ui::kColorDialogBackground] = {panel};
   mixer[ui::kColorDialogForeground] = {text};
@@ -124,6 +125,9 @@ void ApplyRavenPalette(ui::ColorMixer& mixer, const ui::ColorProviderKey& key) {
 
   mixer[ui::kColorFrameActive] = {frame};
   mixer[ui::kColorFrameInactive] = {frame};
+  if (oled) {
+    mixer[kColorNewTabPageBackground] = {frame};
+  }
   mixer[kColorToolbar] = {bar};
   mixer[kColorToolbarText] = {text};
   mixer[kColorToolbarButtonText] = {text};
@@ -192,7 +196,7 @@ void ApplyRavenPalette(ui::ColorMixer& mixer, const ui::ColorProviderKey& key) {
 
   mixer[kColorLocationBarBackground] = {field};
   mixer[kColorLocationBarBackgroundHovered] = {rail};
-  mixer[kColorLocationBarBorder] = {field};
+  mixer[kColorLocationBarBorder] = {oled ? divider : field};
   mixer[kColorLocationBarFocusRing] = {accent};
   mixer[kColorLocationBarHoveredShadow] = {SkColorSetA(accent, 0x26)};
   mixer[kColorOmniboxText] = {text};
@@ -504,6 +508,7 @@ void AddBraveTabThemeColorMixer(ui::ColorProvider* provider,
   postprocessing_mixer[kColorBraveVerticalTabNTBTextColor] = {toolbar_icon};
   postprocessing_mixer[kColorBraveVerticalTabNTBShortcutTextColor] = {
       toolbar_icon};
+  ApplyRavenPalette(postprocessing_mixer, key);
 #endif  // defined(TOOLKIT_VIEWS)
 }
 

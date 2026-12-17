@@ -4,6 +4,7 @@
  * You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 #include "brave/browser/ui/views/frame/brave_browser_view.h"
+// Raven release headers begin
 #if BUILDFLAG(IS_WIN)
 #include "base/command_line.h"
 #include "base/json/json_reader.h"
@@ -22,7 +23,99 @@
 #include "services/network/public/cpp/simple_url_loader.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
+#include "base/base_paths.h"
+#include "base/files/file.h"
+#include "base/files/file_util.h"
+#include "base/files/scoped_temp_dir.h"
+#include "base/path_service.h"
+#include "base/process/launch.h"
+#include "base/task/thread_pool.h"
+#include "base/version_info/version_info.h"
+#include "chrome/browser/lifetime/application_lifetime.h"
+#include "chrome/installer/util/installation_state.h"
+#include "chrome/installer/util/app_command.h"
+#include "chrome/installer/util/util_constants.h"
+#include "crypto/hash.h"
+#include "net/url_request/redirect_info.h"
 #endif
+#if BUILDFLAG(IS_WIN)
+#include <windows.h>
+#include <bcrypt.h>
+#undef LoadAccelerators
+
+#include <array>
+#include <string>
+#include <string_view>
+
+#include "base/strings/string_number_conversions.h"
+#include "base/version.h"
+
+namespace {
+
+// CNG BCRYPT_ECCPUBLIC_BLOB for Raven's P-256 update key. Only this public
+// point is shipped. The signing key stays in the publisher's Windows profile.
+constexpr std::string_view kRavenUpdatePublicKeyHex =
+    "4543533120000000ec88740ee4bce9b46f78e2db0144417f81927e310823f8c35c4a68a5dfe3757629ad027392303da04eacd75e5495dfae794a3857fce763e12c6ff89128895cc1";
+
+bool RavenVerifyUpdateSignature(const std::string& version,
+                                int size,
+                                const std::string& hash_hex,
+                                const std::string& body) {
+  constexpr std::string_view kPrefix = "<!-- raven-update-v1:";
+  constexpr std::string_view kHex = "0123456789abcdef";
+  const auto start = body.find(kPrefix);
+  if (start == std::string::npos || version.size() > 32 || size <= 0 ||
+      hash_hex.size() != 64 || hash_hex.find_first_not_of(kHex) != std::string::npos) {
+    return false;
+  }
+  const base::Version parsed(version);
+  if (!parsed.IsValid() || parsed.components().size() != 3 ||
+      parsed.GetString() != version) {
+    return false;
+  }
+
+  const auto tail = std::string_view(body).substr(start + kPrefix.size());
+  if (tail.size() < 132 || tail.substr(128, 4) != " -->" ||
+      tail.find(kPrefix) != std::string_view::npos) {
+    return false;
+  }
+  // CNG expects a fixed-width 32-byte r followed by a 32-byte s.
+  const auto signature_hex = tail.substr(0, 128);
+  std::array<uint8_t, 64> signature;
+  std::array<uint8_t, 72> public_key;
+  if (signature_hex.find_first_not_of(kHex) != std::string_view::npos ||
+      !base::HexStringToSpan(signature_hex, signature) ||
+      !base::HexStringToSpan(kRavenUpdatePublicKeyHex, public_key)) {
+    return false;
+  }
+
+  // ASCII, LF separators including the final LF. Match Sign-Update.ps1.
+  std::string payload = "raven-update-v1\n" + version + "\nRaven-" + version +
+                        "-Setup-x64.exe\n" + base::NumberToString(size) +
+                        "\n" + hash_hex + "\n";
+  std::array<uint8_t, 32> digest;
+  if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0,
+                 reinterpret_cast<PUCHAR>(payload.data()),
+                 static_cast<ULONG>(payload.size()), digest.data(),
+                 static_cast<ULONG>(digest.size())) != 0) {
+    return false;
+  }
+  BCRYPT_KEY_HANDLE key = nullptr;
+  if (BCryptImportKeyPair(BCRYPT_ECDSA_P256_ALG_HANDLE, nullptr,
+                          BCRYPT_ECCPUBLIC_BLOB, &key, public_key.data(),
+                          static_cast<ULONG>(public_key.size()), 0) != 0) {
+    return false;
+  }
+  const auto status = BCryptVerifySignature(
+      key, nullptr, digest.data(), static_cast<ULONG>(digest.size()),
+      signature.data(), static_cast<ULONG>(signature.size()), 0);
+  BCryptDestroyKey(key);
+  return status == 0;
+}
+
+}  // namespace
+#endif
+// Raven release headers end
 
 #include <algorithm>
 #include <iterator>
@@ -998,6 +1091,501 @@ bool BraveBrowserView::ShouldUseBraveWebViewRoundedCornersForContents(
   return browser_view && browser_view->multi_contents_view()->IsInSplitView();
 }
 
+// Raven classic menu implementation
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "base/memory/weak_ptr.h"
+#include "base/strings/string_util.h"
+#include "base/strings/utf_string_conversions.h"
+#include "chrome/app/chrome_command_ids.h"
+#include "chrome/browser/bookmarks/bookmark_model_factory.h"
+#include "chrome/browser/browser_process.h"
+#include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/browser_commands.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/common/pref_names.h"
+#include "components/bookmarks/browser/bookmark_model.h"
+#include "components/bookmarks/browser/bookmark_node.h"
+#include "components/bookmarks/common/bookmark_bar_visibility_state.h"
+#include "components/bookmarks/common/bookmark_pref_names.h"
+#include "components/prefs/pref_service.h"
+#include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/navigation_entry.h"
+#include "content/public/browser/web_contents.h"
+#include "ui/base/accelerators/menu_label_accelerator_util.h"
+#include "ui/base/window_open_disposition_utils.h"
+#include "ui/gfx/text_elider.h"
+#include "ui/menus/simple_menu_model.h"
+#include "url/gurl.h"
+
+namespace {
+
+// Created on demand for a single menu opening. No observers or profile data
+// need to be retained by the menu bar between openings.
+class RavenMenuCommands final : public ui::SimpleMenuModel::Delegate {
+ public:
+  static std::u16string Title(int slot) {
+    switch (slot) {
+      case 0: return Text(u"File", u"Datei");
+      case 1: return Text(u"Edit", u"Bearbeiten");
+      case 2: return Text(u"View", u"Ansicht");
+      case 3: return Text(u"History", u"Chronik");
+      case 4: return Text(u"Bookmarks", u"Lesezeichen");
+      case 5: return Text(u"Profiles", u"Profile");
+      case 6: return Text(u"Tools", u"Extras");
+      case 7: return Text(u"Help", u"Hilfe");
+      default: return {};
+    }
+  }
+
+  RavenMenuCommands(BrowserWindowInterface* browser, int slot)
+      : browser_(browser->GetWeakPtr()), model_(this) {
+    switch (slot) {
+      case 0:
+        Add(IDC_NEW_TAB, u"New tab", u"Neuer Tab");
+        Add(IDC_NEW_WINDOW, u"New window", u"Neues Fenster");
+        Add(IDC_NEW_INCOGNITO_WINDOW, u"New private window",
+            u"Neues privates Fenster");
+        Separate();
+        Add(IDC_OPEN_FILE, u"Open file…", u"Datei öffnen…");
+        Add(IDC_SAVE_PAGE, u"Save page as…", u"Seite speichern unter…");
+        Add(IDC_PRINT, u"Print…", u"Drucken…");
+        Separate();
+        Add(IDC_CLOSE_TAB, u"Close tab", u"Tab schließen");
+        Add(IDC_CLOSE_WINDOW, u"Close window", u"Fenster schließen");
+        Add(IDC_EXIT, u"Exit Raven", u"Raven beenden");
+        break;
+      case 1:
+        Add(IDC_CUT, u"Cut", u"Ausschneiden");
+        Add(IDC_COPY, u"Copy", u"Kopieren");
+        Add(IDC_PASTE, u"Paste", u"Einfügen");
+        Separate();
+        Add(IDC_FIND, u"Find in page…", u"Auf Seite suchen…");
+        Add(IDC_FIND_NEXT, u"Find next", u"Weitersuchen");
+        Add(IDC_FIND_PREVIOUS, u"Find previous", u"Rückwärts suchen");
+        break;
+      case 2:
+        model_.AddCheckItem(kMenuBar, Text(u"Menu Bar", u"Menüleiste"));
+        AddToolbar();
+        Separate();
+        Add(IDC_ZOOM_PLUS, u"Zoom in", u"Vergrößern");
+        Add(IDC_ZOOM_NORMAL, u"Reset zoom", u"Zoom zurücksetzen");
+        Add(IDC_ZOOM_MINUS, u"Zoom out", u"Verkleinern");
+        Separate();
+        Add(IDC_RELOAD, u"Reload", u"Neu laden");
+        Add(IDC_FULLSCREEN, u"Full screen", u"Vollbild");
+        break;
+      case 3:
+        Add(IDC_BACK, u"Back", u"Zurück");
+        Add(IDC_FORWARD, u"Forward", u"Vorwärts");
+        Add(IDC_RESTORE_TAB, u"Reopen closed tab", u"Geschlossenen Tab öffnen");
+        Add(IDC_SHOW_HISTORY, u"Show all history", u"Gesamte Chronik anzeigen");
+        Add(IDC_CLEAR_BROWSING_DATA, u"Clear browsing data…",
+            u"Browserdaten löschen…");
+        AddHistory();
+        break;
+      case 4:
+        Add(IDC_BOOKMARK_THIS_TAB, u"Bookmark this tab…",
+            u"Lesezeichen für diesen Tab hinzufügen…");
+        Add(IDC_BOOKMARK_ALL_TABS, u"Bookmark all tabs…",
+            u"Lesezeichen für alle Tabs hinzufügen…");
+        Add(IDC_SHOW_BOOKMARK_MANAGER, u"Manage bookmarks",
+            u"Lesezeichen verwalten");
+        Add(IDC_IMPORT_SETTINGS, u"Import bookmarks and settings…",
+            u"Lesezeichen und Einstellungen importieren…");
+        AddToolbar();
+        AddBookmarks();
+        break;
+      case 5: {
+        auto* profile = browser->GetProfile();
+        if (profile->IsGuestSession()) {
+          model_.AddTitle(Text(u"Guest", u"Gast"));
+        } else if (profile->IsOffTheRecord()) {
+          model_.AddTitle(Text(u"Private window", u"Privates Fenster"));
+        } else {
+          const auto& name = profile->GetPrefs()->GetString(prefs::kProfileName);
+          if (!name.empty()) {
+            model_.AddTitle(Label(base::UTF8ToUTF16(name)));
+          }
+        }
+        Add(IDC_MANAGE_CHROME_PROFILES, u"Manage profiles", u"Profile verwalten");
+        Add(IDC_ADD_NEW_PROFILE, u"Create a profile…", u"Profil erstellen…");
+        Add(IDC_OPEN_GUEST_PROFILE, u"Open guest window", u"Gastfenster öffnen");
+        break;
+      }
+      case 6:
+        Add(IDC_SHOW_DOWNLOADS, u"Downloads", u"Downloads");
+        Add(IDC_MANAGE_EXTENSIONS, u"Extensions", u"Erweiterungen");
+        Add(IDC_VIEW_PASSWORDS, u"Passwords", u"Passwörter");
+        Separate();
+        Add(IDC_TASK_MANAGER_MAIN_MENU, u"Task manager", u"Task-Manager");
+        Add(IDC_DEV_TOOLS, u"Developer tools", u"Entwicklerwerkzeuge");
+        Add(IDC_VIEW_SOURCE, u"View page source", u"Seitenquelltext anzeigen");
+        Separate();
+        Add(IDC_OPTIONS, u"Settings", u"Einstellungen");
+        break;
+      case 7:
+        Add(kSupport, u"Raven support on Discord", u"Raven-Support auf Discord");
+        Add(IDC_ABOUT, u"About Raven", u"Über Raven");
+        break;
+    }
+  }
+
+  ui::SimpleMenuModel* model() { return &model_; }
+
+  bool IsCommandIdChecked(int id) const override {
+    if (!browser_) {
+      return false;
+    }
+    auto* pref = browser_->GetProfile()->GetPrefs();
+    if (id == kMenuBar) {
+      return pref->GetBoolean("raven.show_menu_bar");
+    }
+    using State = bookmarks::BookmarkBarVisibilityState;
+    const auto mode = static_cast<State>(
+        pref->GetInteger(bookmarks::prefs::kBookmarkBarVisibilityState));
+    return (id == IDC_BOOKMARK_BAR_SUBMENU_ALWAYS_SHOW &&
+            mode == State::kAlwaysShow) ||
+           (id == IDC_BOOKMARK_BAR_SUBMENU_ONLY_ON_NTP &&
+            mode == State::kOnlyShowOnNtp) ||
+           (id == IDC_BOOKMARK_BAR_SUBMENU_ALWAYS_HIDE &&
+            mode == State::kAlwaysHide);
+  }
+
+  bool IsCommandIdEnabled(int id) const override {
+    if (!browser_ || browser_->IsDeleteScheduled()) {
+      return false;
+    }
+    if (id == kMenuBar) {
+      return browser_->GetProfile()->GetPrefs()->IsUserModifiablePreference(
+          "raven.show_menu_bar");
+    }
+    if (id == kSupport || (id >= kFolder && id < kFolder + folder_count_) ||
+        (id >= kLink && static_cast<size_t>(id - kLink) < links_.size()) ||
+        (id >= kHistory && static_cast<size_t>(id - kHistory) < history_.size())) {
+      return true;
+    }
+    return id >= IDC_MinimumLabelValue &&
+           chrome::SupportsCommand(browser_.get(), id) &&
+           chrome::IsCommandEnabled(browser_.get(), id);
+  }
+
+  bool GetAcceleratorForCommandId(int id, ui::Accelerator* key) const override {
+    if (!browser_ || id < IDC_MinimumLabelValue) {
+      return false;
+    }
+    auto* view = BrowserView::GetBrowserViewForBrowser(browser_.get());
+    return view && view->GetAccelerator(id, key);
+  }
+
+  void ExecuteCommand(int id, int flags) override {
+    if (!IsCommandIdEnabled(id)) {
+      return;
+    }
+    if (id == kMenuBar) {
+      browser_->GetProfile()->GetPrefs()->SetBoolean(
+          "raven.show_menu_bar", !IsCommandIdChecked(id));
+    } else if (id == kSupport) {
+      browser_->OpenGURL(GURL("https://discord.gg/89YeTh3zgB"),
+                         ui::mojom::WindowOpenDisposition::kNewForegroundTab);
+    } else if (id >= IDC_MinimumLabelValue) {
+      chrome::ExecuteCommand(browser_.get(), id);
+    } else if (id >= kHistory) {
+      const auto& target = history_[id - kHistory];
+      auto* tab = browser_->GetTabStripModel()->GetActiveWebContents();
+      if (tab && target.index < tab->GetController().GetEntryCount()) {
+        auto* entry = tab->GetController().GetEntryAtIndex(target.index);
+        if (entry && entry->GetUniqueID() == target.unique_id) {
+          tab->GetController().GoToIndex(target.index);
+        }
+      }
+    } else if (id >= kLink) {
+      const GURL url = links_[id - kLink];
+      browser_->OpenGURL(url, ui::DispositionFromEventFlags(flags));
+    }
+  }
+
+ private:
+  // Reserve separate ranges below browser commands. Never derive an ID from
+  // a bookmark title, URL, page data or navigation entry ID.
+  static constexpr int kMenuBar = 10;
+  static constexpr int kSupport = 11;
+  static constexpr int kFolder = 100;
+  static constexpr int kLink = 500;
+  static constexpr int kHistory = 1000;
+  static constexpr int kBookmarkLimit = 150;
+
+  static const char16_t* Text(const char16_t* en, const char16_t* de) {
+    const bool german = g_browser_process &&
+        g_browser_process->GetApplicationLocale().starts_with("de");
+    return german ? de : en;
+  }
+
+  static std::u16string Label(const std::u16string& title) {
+    return ui::EscapeMenuLabelAmpersands(gfx::TruncateString(
+        base::CollapseWhitespace(title, false), 48, gfx::CHARACTER_BREAK));
+  }
+
+  void Add(int id, const char16_t* en, const char16_t* de) {
+    model_.AddItem(id, Text(en, de));
+  }
+
+  void Separate() { model_.AddSeparator(ui::NORMAL_SEPARATOR); }
+
+  ui::SimpleMenuModel* MakeSubmenu() {
+    return submenus_.emplace_back(
+        std::make_unique<ui::SimpleMenuModel>(this)).get();
+  }
+
+  void AddToolbar() {
+    auto* toolbar = MakeSubmenu();
+    toolbar->AddRadioItem(IDC_BOOKMARK_BAR_SUBMENU_ALWAYS_SHOW,
+                          Text(u"Always show", u"Immer anzeigen"), 1);
+    toolbar->AddRadioItem(IDC_BOOKMARK_BAR_SUBMENU_ONLY_ON_NTP,
+                          Text(u"Only on new tabs", u"Nur in neuen Tabs"), 1);
+    toolbar->AddRadioItem(IDC_BOOKMARK_BAR_SUBMENU_ALWAYS_HIDE,
+                          Text(u"Never show", u"Nie anzeigen"), 1);
+    model_.AddSubMenu(IDC_BOOKMARK_BAR_SUBMENU,
+                      Text(u"Bookmarks Toolbar", u"Lesezeichen-Symbolleiste"),
+                      toolbar);
+  }
+
+  void AddHistory() {
+    auto* tab = browser_->GetTabStripModel()->GetActiveWebContents();
+    if (!tab) {
+      return;
+    }
+    auto& controller = tab->GetController();
+    const int current = controller.GetLastCommittedEntryIndex();
+    for (int i = current - 1; i >= 0 && i >= current - 10; --i) {
+      auto* entry = controller.GetEntryAtIndex(i);
+      if (!entry || entry->GetTitleForDisplay().empty()) {
+        continue;
+      }
+      if (history_.empty()) {
+        Separate();
+        model_.AddTitle(Text(u"This tab", u"Dieser Tab"));
+      }
+      model_.AddItem(kHistory + static_cast<int>(history_.size()),
+                     Label(entry->GetTitleForDisplay()));
+      history_.push_back({i, entry->GetUniqueID()});
+    }
+  }
+
+  void AddBookmarks() {
+    auto* bookmarks_model =
+        BookmarkModelFactory::GetForBrowserContext(browser_->GetProfile());
+    if (!bookmarks_model || !bookmarks_model->loaded()) {
+      return;
+    }
+    for (auto* root : {bookmarks_model->bookmark_bar_node(),
+                       bookmarks_model->other_node(),
+                       bookmarks_model->mobile_node()}) {
+      if (root && !root->children().empty() && budget_ > 0) {
+        Separate();
+        model_.AddTitle(Label(root->GetTitle()));
+        const size_t first_item = model_.GetItemCount();
+        AddFolder(&model_, root, 0);
+        if (model_.GetItemCount() == first_item) {
+          model_.RemoveItemAt(first_item - 1);
+          model_.RemoveItemAt(first_item - 2);
+        }
+      }
+    }
+  }
+
+  // Limit work even for large imports. The full collection always remains
+  // accessible via Manage bookmarks. Retain URL values, never node pointers.
+  void AddFolder(ui::SimpleMenuModel* menu,
+                 const bookmarks::BookmarkNode* folder, int depth) {
+    for (const auto& child : folder->children()) {
+      if (budget_ <= 0) {
+        return;
+      }
+      --budget_;
+      if (child->is_folder()) {
+        if (depth >= 5 || child->children().empty()) {
+          continue;
+        }
+        auto* nested = MakeSubmenu();
+        AddFolder(nested, child.get(), depth + 1);
+        if (nested->GetItemCount()) {
+          menu->AddSubMenu(kFolder + folder_count_++, Label(child->GetTitle()),
+                           nested);
+        }
+      } else if (child->url().SchemeIsHTTPOrHTTPS() ||
+                 child->url().SchemeIsFile()) {
+        const auto title = child->GetTitle().empty()
+                               ? base::UTF8ToUTF16(child->url().spec())
+                               : child->GetTitle();
+        menu->AddItem(kLink + static_cast<int>(links_.size()), Label(title));
+        links_.push_back(child->url());
+      }
+    }
+  }
+
+  struct HistoryTarget {
+    int index;
+    int unique_id;
+  };
+  base::WeakPtr<BrowserWindowInterface> browser_;
+  int budget_ = kBookmarkLimit;
+  int folder_count_ = 0;
+  std::vector<GURL> links_;
+  std::vector<HistoryTarget> history_;
+  std::vector<std::unique_ptr<ui::SimpleMenuModel>> submenus_;
+  ui::SimpleMenuModel model_;
+};
+
+}  // namespace
+
+#include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/base/mojom/menu_source_type.mojom.h"
+#include "ui/views/accessibility/view_accessibility.h"
+#include "ui/views/border.h"
+#include "ui/views/controls/button/menu_button.h"
+#include "ui/views/controls/menu/menu_runner.h"
+#include "ui/views/view_class_properties.h"
+
+namespace {
+
+// Menus are built when opened, so bookmarks and history reflect the active tab.
+// Keep the menu models alive until the menu runner has released its delegate.
+class RavenMenuBar final : public views::View {
+  METADATA_HEADER(RavenMenuBar, views::View)
+ public:
+  explicit RavenMenuBar(BrowserWindowInterface* browser)
+      : browser_(browser->GetWeakPtr()) {
+    GetViewAccessibility().SetRole(ax::mojom::Role::kMenuBar);
+    const auto& locale = g_browser_process->GetApplicationLocale();
+    const bool german = locale == "de" || locale.starts_with("de-");
+    GetViewAccessibility().SetName(german ? u"Menüleiste" : u"Menu Bar");
+    for (int i = 0; i <= kCount; ++i) {
+      auto* button = AddChildView(std::make_unique<views::MenuButton>(
+          base::BindRepeating(&RavenMenuBar::Show, base::Unretained(this), i),
+          i == kCount ? u"»" : RavenMenuCommands::Title(i)));
+      button->SetHorizontalAlignment(gfx::ALIGN_CENTER);
+      button->SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(2, 9)));
+      button->SetEnabledTextColors(kColorTabForegroundInactiveFrameActive);
+      button->SetTextColor(views::Button::STATE_HOVERED, kColorToolbarButtonIcon);
+      button->SetTextSubpixelRenderingEnabled(false);
+      button->SetFocusBehavior(FocusBehavior::ALWAYS);
+      if (i == kCount) {
+        const auto* title = german ? u"Weitere Menüs" : u"More menus";
+        button->GetViewAccessibility().SetName(title);
+        button->SetTooltipText(title);
+      }
+    }
+  }
+
+  gfx::Size GetMinimumSize() const override { return gfx::Size(44, 32); }
+  gfx::Size CalculatePreferredSize(const views::SizeBounds&) const override {
+    int w = 12;
+    for (int i = 0; i < kCount; ++i)
+      w += children()[i]->GetPreferredSize().width();
+    return gfx::Size(w, 32);
+  }
+
+  void Layout(PassKey) override {
+    const int more = 34;
+    int x = 6;
+    first_hidden_ = kCount;
+    for (int i = 0; i < kCount; ++i) {
+      auto* child = children()[i].get();
+      const int w = child->GetPreferredSize().width();
+      if (x + w + (i + 1 < kCount ? more : 0) > width())
+        first_hidden_ = std::min(i, first_hidden_);
+      child->SetVisible(i < first_hidden_);
+      if (i < first_hidden_) {
+        child->SetBounds(x, 2, w, height() - 4);
+        x += w;
+      }
+    }
+    auto* overflow = children().back().get();
+    overflow->SetVisible(first_hidden_ < kCount);
+    if (overflow->GetVisible())
+      overflow->SetBounds(x, 2, std::min(more, std::max(0, width() - x)), height() - 4);
+  }
+
+ private:
+  static constexpr int kCount = 8;
+
+  void Show(int slot, const ui::Event& event) {
+    if (!browser_ || !GetWidget() || (runner_ && runner_->IsRunning()))
+      return;
+    runner_.reset();
+    overflow_.reset();
+    commands_.clear();
+    if (slot == kCount) {
+      overflow_ = std::make_unique<ui::SimpleMenuModel>(nullptr);
+      for (int i = first_hidden_; i < kCount; ++i) {
+        commands_.push_back(std::make_unique<RavenMenuCommands>(browser_.get(), i));
+        overflow_->AddSubMenu(8000 + i, RavenMenuCommands::Title(i), commands_.back()->model());
+      }
+    } else {
+      commands_.push_back(std::make_unique<RavenMenuCommands>(browser_.get(), slot));
+    }
+    if (commands_.empty())
+      return;
+    auto* button = static_cast<views::MenuButton*>(children()[slot].get());
+    runner_ = std::make_unique<views::MenuRunner>(
+        overflow_ ? overflow_.get() : commands_.front()->model(),
+        views::MenuRunner::HAS_MNEMONICS);
+    runner_->RunMenuAt(GetWidget(), button->button_controller(),
+                       button->GetBoundsInScreen(), views::MenuAnchorPosition::kTopLeft,
+                       event.IsKeyEvent() ? ui::mojom::MenuSourceType::kKeyboard
+                                          : ui::mojom::MenuSourceType::kMouse);
+  }
+
+  base::WeakPtr<BrowserWindowInterface> browser_;
+  int first_hidden_ = kCount;
+  std::vector<std::unique_ptr<RavenMenuCommands>> commands_;
+  std::unique_ptr<ui::SimpleMenuModel> overflow_;
+  std::unique_ptr<views::MenuRunner> runner_;
+};
+
+BEGIN_METADATA(RavenMenuBar)
+END_METADATA
+
+}  // namespace
+
+namespace {
+DEFINE_UI_CLASS_PROPERTY_KEY(bool, kRavenClassicMenu, false)
+}  // namespace
+
+// Only the main frame's direct children can be part of the title bar.
+views::View* BraveBrowserView::RavenMenuFor(views::View* owner) {
+  if (owner) {
+    for (const auto& child : owner->children()) {
+      if (child->GetProperty(kRavenClassicMenu))
+        return child.get();
+    }
+  }
+  return nullptr;
+}
+
+void BraveBrowserView::UpdateRavenMenuBar() {
+  const bool enabled = GetProfile()->GetPrefs()->GetBoolean("raven.show_menu_bar");
+  auto* bar = RavenMenuFor(this);
+  if (!bar && enabled) {
+    bar = AddChildView(std::make_unique<RavenMenuBar>(browser()));
+    bar->SetProperty(kRavenClassicMenu, true);
+  }
+  if (bar) {
+    bar->SetEnabled(enabled);
+    if (!enabled)
+      bar->SetVisible(false);
+    InvalidateLayout();
+  }
+}
+
+// End Raven classic menu implementation
+
 BraveBrowserView::BraveBrowserView(BrowserWindowInterface* browser)
     : BrowserView(browser) {
   CHECK(multi_contents_view_);
@@ -1020,6 +1608,12 @@ BraveBrowserView::BraveBrowserView(BrowserWindowInterface* browser)
                           base::Unretained(this)));
 
   pref_change_registrar_.Init(GetProfile()->GetPrefs());
+  if (browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
+    pref_change_registrar_.Add(
+        "raven.show_menu_bar",
+        base::BindRepeating(&BraveBrowserView::UpdateRavenMenuBar, base::Unretained(this)));
+    UpdateRavenMenuBar();
+  }
 
   pref_change_registrar_.Add(
       kWebViewRoundedCorners,
@@ -1442,6 +2036,7 @@ void BraveBrowserView::OnFocusModeToggled(bool enabled) {
   UpdateFocusModeState();
 }
 
+// Raven release check begin
 #if BUILDFLAG(IS_WIN)
 namespace {
 
@@ -1457,6 +2052,9 @@ struct RavenReleaseSession {
   bool started = false;
   bool shown = false;
   std::string version;
+  std::string phase;
+  std::string hash;
+  int size = 0;
   std::unique_ptr<network::SimpleURLLoader> loader;
 };
 
@@ -1518,9 +2116,223 @@ bool RavenRegularWindow(BrowserWindowInterface* browser) {
          !browser->GetProfile()->IsGuestSession();
 }
 
+// Signed user-level updates. Network and preference state is UI-only. Registry
+// probes, file hashing, and waiting for Setup run exclusively on worker threads.
+enum class RavenInstallState { kCurrent, kStaged, kUnsupported };
+
+RavenInstallState RavenInstalledCopy(const std::string& version) {
+  installer::ProductState state;
+  base::FilePath self;
+  if (!state.Initialize(false) || state.is_msi() ||
+      !base::PathService::Get(base::FILE_EXE, &self) ||
+      !base::FilePath::CompareEqualIgnoreCase(self.BaseName().value(), L"raven.exe")) {
+    return RavenInstallState::kUnsupported;
+  }
+  // Only update the registered per-user application (including a custom
+  // destination). Never update another installation from a portable copy.
+  const auto setup = state.GetSetupPath();
+  const auto expected = self.DirName().AppendASCII(state.version().GetString())
+      .Append(installer::kInstallerDir).Append(installer::kSetupExe);
+  if (setup.empty() || !base::PathExists(setup) ||
+      !base::FilePath::CompareEqualIgnoreCase(
+          setup.value(), expected.value())) {
+    return RavenInstallState::kUnsupported;
+  }
+  if (state.version() == version_info::GetVersion()) {
+    return RavenInstallState::kCurrent;
+  }
+  const auto& fields = state.version().components();
+  installer::AppCommand rename(installer::kCmdRenameChromeExe, {});
+  if (!state.commands().Get(installer::kCmdRenameChromeExe, &rename))
+    return RavenInstallState::kUnsupported;
+  const auto cmd = base::CommandLine::FromString(rename.command_line());
+  if (fields.size() == 4 && state.version() > version_info::GetVersion() &&
+      state.old_version() && *state.old_version() == version_info::GetVersion() &&
+      base::FilePath::CompareEqualIgnoreCase(cmd.GetProgram().value(), expected.value()) &&
+      cmd.HasSwitch(installer::switches::kRenameChromeExe) &&
+      base::PathExists(self.DirName().Append(installer::kChromeNewExe)) &&
+      base::PathExists(self.DirName().Append(installer::kChromeProxyNewExe)) &&
+      state.version().GetString() == base::NumberToString(fields.front()) + "." + version) {
+    return RavenInstallState::kStaged;
+  }
+  return RavenInstallState::kUnsupported;
+}
+
+bool RavenInstallVerified(base::FilePath temporary, std::string version,
+                          int bytes, std::string hash) {
+  base::ScopedTempDir directory;
+  if (!directory.CreateUniqueTempDir()) {
+    base::DeleteFile(temporary);
+    return false;
+  }
+  const auto setup = directory.GetPath().AppendASCII(RavenSetupName(version));
+  if (!base::Move(temporary, setup)) {
+    base::DeleteFile(temporary);
+    return false;
+  }
+  // Deny writes, renames and replacement from the moment we hash the
+  // installer until the process exits. Never launch a URL or a shell.
+  base::File locked(setup, base::File::FLAG_OPEN | base::File::FLAG_READ |
+                           base::File::FLAG_WIN_EXCLUSIVE_WRITE |
+                           base::File::FLAG_WIN_SEQUENTIAL_SCAN);
+  std::array<uint8_t, 32> digest;
+  if (!locked.IsValid() || locked.GetLength() != bytes ||
+      !crypto::hash::HashFile(crypto::hash::kSha256, &locked, digest) ||
+      base::HexEncodeLower(digest) != hash ||
+      RavenInstalledCopy(version) != RavenInstallState::kCurrent) {
+    return false;
+  }
+  base::CommandLine install(setup);
+  install.AppendSwitch("silent");
+  base::LaunchOptions options;
+  options.current_directory = directory.GetPath();
+  options.environment[L"RavenSoftwareUpdateIsMachine"] = L"";
+  auto child = base::LaunchProcess(install, options);
+  int code = -1;
+  return child.IsValid() && child.WaitForExitWithTimeout(base::Minutes(12), &code) &&
+         code == 0 && RavenInstalledCopy(version) == RavenInstallState::kStaged;
+}
+
+void RavenUpdateStatus(const char* phase) {
+  if (!g_browser_process || browser_shutdown::HasShutdownStarted())
+    return;
+  auto& s = RavenRelease();
+  s.phase = phase;
+  g_browser_process->local_state()->SetString(kRavenReleaseStatus,
+      s.phase == "manual" ? s.version : s.phase + ":" + s.version);
+}
+
+void RavenOfferRelease(BrowserWindowInterface* browser);
+
+void RavenUpdateReady(bool ok) {
+  if (!g_browser_process || browser_shutdown::HasShutdownStarted())
+    return;
+  RavenUpdateStatus(ok ? "ready" : "failed");
+  if (ok)
+    RavenOfferRelease(GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser());
+}
+
+bool RavenAssetHost(const GURL& url) {
+  return url.SchemeIs("https") && !url.has_username() && !url.has_password() &&
+         url.EffectiveIntPort() == 443 && url.host() == "release-assets.githubusercontent.com";
+}
+
+void RavenSetupDownloaded(base::FilePath path) {
+  auto& s = RavenRelease();
+  auto loader = std::move(s.loader);
+  if (path.empty() || !loader || loader->NetError() != net::OK ||
+      !loader->ResponseInfo() || !loader->ResponseInfo()->headers ||
+      loader->ResponseInfo()->headers->response_code() != 200 ||
+      !(RavenAssetHost(loader->GetFinalURL()) ||
+        loader->GetFinalURL() == GURL(RavenSetupURL(s.version))) ||
+      browser_shutdown::HasShutdownStarted() || !g_browser_process) {
+    if (!path.empty()) {
+      base::ThreadPool::PostTask(FROM_HERE, {base::MayBlock()},
+          base::BindOnce([](base::FilePath p) { base::DeleteFile(p); }, path));
+    }
+    RavenUpdateStatus("failed");
+    return;
+  }
+  RavenUpdateStatus("installing");
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
+                  base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
+      base::BindOnce(&RavenInstallVerified, path, s.version, s.size, s.hash),
+      base::BindOnce(&RavenUpdateReady));
+}
+
+void RavenDownloadSetup(RavenInstallState installed) {
+  if (browser_shutdown::HasShutdownStarted() || !g_browser_process)
+    return;
+  auto& s = RavenRelease();
+  if (installed == RavenInstallState::kStaged) {
+    RavenUpdateReady(true);
+    return;
+  }
+  if (installed != RavenInstallState::kCurrent) {
+    RavenUpdateStatus("manual");
+    return;
+  }
+  if (g_browser_process->local_state()->GetString(kRavenSkippedVersion) == s.version) {
+    RavenUpdateStatus("skipped");
+    return;
+  }
+  auto factory = g_browser_process->shared_url_loader_factory();
+  if (!factory || s.loader || s.size <= 0 || s.hash.empty()) {
+    RavenUpdateStatus("failed");
+    return;
+  }
+  constexpr auto annotation = net::DefineNetworkTrafficAnnotation(
+      "raven_signed_update", R"(
+        semantics {
+          sender: "Raven browser updates"
+          description: "Download a signed Raven release from GitHub for installation."
+          trigger: "A newer stable signed build is available on startup."
+          data: "Public setup name only. No cookies or browsing data."
+          destination: OTHER
+          destination_other: "GitHub release assets"
+        }
+        policy {
+          cookies_allowed: NO
+          setting: "Skip the update in About Raven or disable background networking."
+          policy_exception_justification: "Only registered personal installations."
+        })");
+  auto request = std::make_unique<network::ResourceRequest>();
+  request->url = GURL(RavenSetupURL(s.version));
+  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
+  request->load_flags = net::LOAD_DISABLE_CACHE;
+  s.loader = network::SimpleURLLoader::Create(std::move(request), annotation);
+  s.loader->SetOnRedirectCallback(base::BindRepeating(
+      [](const GURL&, const net::RedirectInfo& redirect,
+         const network::mojom::URLResponseHead&, std::vector<std::string>*) {
+        if (!RavenAssetHost(redirect.new_url)) {
+          RavenRelease().loader.reset();
+          RavenUpdateStatus("failed");
+        }
+      }));
+  s.loader->SetTimeoutDuration(base::Minutes(30));
+  RavenUpdateStatus("downloading");
+  s.loader->DownloadToTempFile(factory.get(), base::BindOnce(&RavenSetupDownloaded), s.size);
+}
+
+void RavenPrepareUpdate() {
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+      base::BindOnce(&RavenInstalledCopy, RavenRelease().version),
+      base::BindOnce(&RavenDownloadSetup));
+}
+
+// The release document may control neither the command line nor a path.
+// Its GitHub digest is authenticated by the Raven publisher key.
+bool RavenReadSignedAsset(const base::DictValue& data, const std::string& version) {
+  const auto* body = data.FindString("body");
+  const auto* assets = data.FindList("assets");
+  if (!body || !assets)
+    return false;
+  for (const auto& entry : *assets) {
+    const auto* asset = entry.GetIfDict();
+    if (!asset)
+      continue;
+    const auto* name = asset->FindString("name");
+    const auto* url = asset->FindString("browser_download_url");
+    const auto* sha = asset->FindString("digest");
+    const auto* state = asset->FindString("state");
+    const int size = asset->FindInt("size").value_or(0);
+    if (name && *name == RavenSetupName(version) && url && *url == RavenSetupURL(version) &&
+        state && *state == "uploaded" && size > 0 && size <= 768 * 1024 * 1024 &&
+        sha && sha->starts_with("sha256:") &&
+        RavenVerifyUpdateSignature(version, size, sha->substr(7), *body)) {
+      RavenRelease().hash = sha->substr(7);
+      RavenRelease().size = size;
+      return true;
+    }
+  }
+  return false;
+}
+
 void RavenOfferRelease(BrowserWindowInterface* browser) {
   auto& session = RavenRelease();
-  if (session.shown || session.version.empty() || !RavenRegularWindow(browser) ||
+  if (session.phase != "ready" || session.shown || session.version.empty() || !RavenRegularWindow(browser) ||
       g_browser_process->local_state()->GetString(kRavenSkippedVersion) ==
           session.version) {
     return;
@@ -1535,27 +2347,18 @@ void RavenOfferRelease(BrowserWindowInterface* browser) {
   auto model = ui::DialogModel::Builder()
       .SetIcon(ui::ImageModel::FromImageSkia(
           gfx::CreateVectorIcon(kAppMenuColorIcon, 32, 0xffc1afff)))
-      .SetTitle(u"Raven " + base::ASCIIToUTF16(session.version) + u" is available")
+      .SetTitle(u"Raven " + base::ASCIIToUTF16(session.version) + u" is ready")
       .AddParagraph(ui::DialogModelLabel(
-          u"Download the Windows installer from GitHub and run it when "
-          u"you're ready. If you skip this release, you can still download "
-          u"it from About Raven."))
+          u"Restart to finish updating, or keep browsing and Raven will "
+          u"finish the next time you open it."))
       .AddOkButton(
           base::BindOnce([](base::WeakPtr<BrowserWindowInterface> window) {
-            if (RavenRegularWindow(window.get())) {
-              window->OpenGURL(GURL(RavenSetupURL(RavenRelease().version)),
-                               ui::mojom::WindowOpenDisposition::kNewForegroundTab);
-            }
+            if (RavenRegularWindow(window.get()) && RavenRelease().phase == "ready")
+              chrome::AttemptRelaunch();
           }, browser->GetWeakPtr()),
-          ui::DialogModel::Button::Params().SetLabel(u"Download"))
-      .AddCancelButton(
-          base::BindOnce([] {
-            if (!browser_shutdown::HasShutdownStarted()) {
-              g_browser_process->local_state()->SetString(
-                  kRavenSkippedVersion, RavenRelease().version);
-            }
-          }),
-          ui::DialogModel::Button::Params().SetLabel(u"Skip"))
+          ui::DialogModel::Button::Params().SetLabel(u"Restart now"))
+      .AddCancelButton(base::DoNothing(),
+          ui::DialogModel::Button::Params().SetLabel(u"Later"))
       .SetCloseActionCallback(base::DoNothing())
       .DisableCloseOnDeactivate()
       .OverrideDefaultButton(ui::mojom::DialogButton::kNone)
@@ -1589,9 +2392,12 @@ void RavenReleaseResponse(std::optional<std::string> body) {
     prefs->SetString(kRavenReleaseStatus, "current");
     return;
   }
+  if (!RavenReadSignedAsset(*data, *version)) {
+    prefs->SetString(kRavenReleaseStatus, "unverified");
+    return;
+  }
   session.version = *version;
-  prefs->SetString(kRavenReleaseStatus, session.version);
-  RavenOfferRelease(GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser());
+  RavenPrepareUpdate();
 }
 
 void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
@@ -1662,7 +2468,28 @@ void RavenCheckOnce(BrowserWindowInterface* browser) {
       base::Seconds(2));
 }
 }  // namespace
+
+// Only the trusted About page can request an action, and WebUI requires
+// a recent user gesture. The page cannot pass a URL, version or command line.
+void RavenHandleUpdateAction(const std::string& action) {
+  auto& s = RavenRelease();
+  if (!g_browser_process || browser_shutdown::HasShutdownStarted() || s.version.empty())
+    return;
+  auto* prefs = g_browser_process->local_state();
+  if (action == "skip" && s.phase == "downloading") {
+    s.loader.reset();
+    prefs->SetString(kRavenSkippedVersion, s.version);
+    RavenUpdateStatus("skipped");
+  } else if (action == "resume" && (s.phase == "skipped" || s.phase == "failed")) {
+    prefs->ClearPref(kRavenSkippedVersion);
+    RavenUpdateStatus("preparing");
+    RavenPrepareUpdate();
+  } else if (action == "restart" && s.phase == "ready") {
+    chrome::AttemptRelaunch();
+  }
+}
 #endif
+// Raven release check end
 
 void BraveBrowserView::AddedToWidget() {
   BrowserView::AddedToWidget();
