@@ -7,7 +7,10 @@
 
 namespace gcapi_internals {
 
-#if BUILDFLAG(IS_BRAVE_ORIGIN_BRANDED)
+#if !defined(RAVEN_USE_OMAHA)
+const wchar_t kChromeRegClientsKey[] = L"Software\\Raven-Browser";
+const wchar_t kChromeRegClientStateKey[] = L"Software\\Raven-Browser";
+#elif BUILDFLAG(IS_BRAVE_ORIGIN_BRANDED)
 const wchar_t kChromeRegClientsKey[] =
     L"Software\\RavenSoftware\\Update\\Clients\\"
     L"{09EB79FB-531A-45FA-AD69-C60298B4C862}";

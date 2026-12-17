@@ -27,6 +27,184 @@
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/web_ui.h"
 
+// Begin Raven bookmark helpers
+// Local bookmarks only. No raw profile files, managed folders, account
+// metadata, timestamps, favicons, tracking GUIDs or private session state.
+#include <map>
+#include <utility>
+#include "base/strings/utf_string_conversions.h"
+#include "chrome/browser/bookmarks/bookmark_model_factory.h"
+#include "components/bookmarks/browser/bookmark_model.h"
+#include "components/bookmarks/browser/bookmark_node.h"
+#include "components/bookmarks/common/bookmark_pref_names.h"
+#include "url/gurl.h"
+
+namespace raven_backup {
+using Node = bookmarks::BookmarkNode;
+using Model = bookmarks::BookmarkModel;
+constexpr int kMaxItems = 25000;
+constexpr int kMaxLevels = 32;
+
+bool SafeLink(const GURL& url) {
+  return url.is_valid() && url.SchemeIsHTTPOrHTTPS() &&
+         !url.has_username() && !url.has_password() && url.spec().size() <= 16384;
+}
+
+struct Budget {
+  int count = 0;
+  int skipped = 0;
+  size_t left = 12 * 1024 * 1024;
+  bool Take(size_t bytes) {
+    if (++count > kMaxItems || bytes > left) {
+      return false;
+    }
+    left -= bytes;
+    return true;
+  }
+};
+
+bool ExportFolder(const Node* parent, base::ListValue& result,
+                  Budget& budget, int depth) {
+  if (depth > kMaxLevels) {
+    return false;
+  }
+  for (const auto& child : parent->children()) {
+    if (child->is_url() && !SafeLink(child->url())) {
+      ++budget.skipped;
+      continue;
+    }
+    const auto title = base::UTF16ToUTF8(child->GetTitle());
+    if (title.size() > 16384 || !budget.Take(title.size() + child->url().spec().size())) {
+      return false;
+    }
+    base::DictValue entry;
+    entry.Set("title", title);
+    if (child->is_folder()) {
+      base::ListValue children;
+      if (!ExportFolder(child.get(), children, budget, depth + 1)) {
+        return false;
+      }
+      entry.Set("children", std::move(children));
+    } else {
+      entry.Set("url", child->url().spec());
+    }
+    result.Append(std::move(entry));
+  }
+  return true;
+}
+
+// Recheck the entire tree in the browser before applying any additions.
+// An empty folder is a folder, never a bookmark with a missing URL.
+bool ValidateFolder(const base::ListValue& nodes, Budget& budget, int depth) {
+  if (depth > kMaxLevels) {
+    return false;
+  }
+  for (const auto& item : nodes) {
+    const auto* entry = item.GetIfDict();
+    if (!entry || entry->size() != 2) {
+      return false;
+    }
+    const auto* title = entry->FindString("title");
+    const auto* url = entry->FindString("url");
+    const auto* children = entry->FindList("children");
+    if (!title || title->size() > 16384 || (!url && !children) ||
+        !budget.Take(title->size() + (url ? url->size() : 0))) {
+      return false;
+    }
+    if (url && (url->size() > 16384 || !SafeLink(GURL(*url)))) {
+      return false;
+    }
+    if (children && !ValidateFolder(*children, budget, depth + 1)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+int MergeFolder(Model& model, const Node* parent, const base::ListValue& nodes) {
+  // Consume each existing match once. This preserves intentional duplicate
+  // bookmarks and identically named folders across repeated restores.
+  using Key = std::pair<std::u16string, std::string>;
+  std::multimap<Key, const Node*> matches;
+  for (const auto& child : parent->children()) {
+    matches.emplace(Key(child->GetTitle(), child->url().possibly_invalid_spec()), child.get());
+  }
+  int added = 0;
+  for (const auto& item : nodes) {
+    const auto& entry = item.GetDict();
+    const auto title = base::UTF8ToUTF16(*entry.FindString("title"));
+    const auto* url = entry.FindString("url");
+    const GURL link = url ? GURL(*url) : GURL();
+    const auto found = matches.find(Key(title, link.spec()));
+    const Node* node = nullptr;
+    if (found != matches.end() && found->second->is_folder() == !url) {
+      node = found->second;
+      matches.erase(found);
+    } else {
+      const size_t index = parent->children().size();
+      node = url ? model.AddURL(parent, index, title, link)
+                 : model.AddFolder(parent, index, title);
+      ++added;
+    }
+    if (!url) {
+      added += MergeFolder(model, node, *entry.FindList("children"));
+    }
+  }
+  return added;
+}
+
+base::DictValue Transfer(Profile* profile, const base::Value* incoming) {
+  base::DictValue result;
+  if (!profile || !profile->IsRegularProfile()) {
+    result.Set("error", "Open a regular Raven window to manage your profile.");
+    return result;
+  }
+  auto* model = BookmarkModelFactory::GetForBrowserContext(profile);
+  if (!model || !model->loaded()) {
+    result.Set("error", "Bookmarks are still loading. Please try again.");
+    return result;
+  }
+  const std::pair<const char*, const Node*> roots[] = {
+      {"bar", model->bookmark_bar_node()}, {"other", model->other_node()},
+      {"mobile", model->mobile_node()}};
+  Budget budget;
+  if (!incoming) {
+    base::DictValue tree;
+    for (const auto& [key, root] : roots) {
+      base::ListValue children;
+      if (!ExportFolder(root, children, budget, 0)) {
+        result.Set("error", "Your bookmark library exceeds the backup limits.");
+        return result;
+      }
+      tree.Set(key, std::move(children));
+    }
+    result.Set("bookmarks", std::move(tree));
+    result.Set("skipped", budget.skipped);
+    return result;
+  }
+  if (!profile->GetPrefs()->GetBoolean(bookmarks::prefs::kEditBookmarksEnabled)) {
+    result.Set("error", "Your organization has disabled bookmark editing.");
+    return result;
+  }
+  const auto* tree = incoming->GetIfDict();
+  for (const auto& [key, root] : roots) {
+    const auto* items = tree ? tree->FindList(key) : nullptr;
+    if (!items || tree->size() != 3 || !ValidateFolder(*items, budget, 0)) {
+      result.Set("error", "The bookmark data is invalid or too large.");
+      return result;
+    }
+  }
+  int added = 0;
+  model->BeginExtensiveChanges();
+  for (const auto& [key, root] : roots) {
+    added += MergeFolder(*model, root, *tree->FindList(key));
+  }
+  model->EndExtensiveChanges();
+  result.Set("added", added);
+  return result;
+}
+}  // namespace raven_backup
+
 BraveAppearanceHandler::BraveAppearanceHandler() = default;
 
 BraveAppearanceHandler::~BraveAppearanceHandler() {
@@ -54,6 +232,21 @@ void BraveAppearanceHandler::RegisterMessages() {
             handler->ResolveJavascriptCallback(args[0], base::Value(status));
           },
           base::Unretained(this)));
+  // Raven profile transfer
+  web_ui()->RegisterMessageCallback(
+      "ravenTransferBookmarks",
+      base::BindRepeating(
+          [](BraveAppearanceHandler* handler, const base::ListValue& args) {
+            if (args.empty() || !args[0].is_string() || args.size() > 2) {
+              return;
+            }
+            handler->AllowJavascript();
+            auto result = raven_backup::Transfer(
+                handler->profile_, args.size() == 2 ? &args[1] : nullptr);
+            handler->ResolveJavascriptCallback(args[0], base::Value(std::move(result)));
+          },
+          base::Unretained(this)));
+  // End Raven profile transfer
   profile_state_change_registrar_.Init(profile_->GetPrefs());
   profile_state_change_registrar_.Add(
       kNewTabPageShowsOptions,

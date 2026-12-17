@@ -1093,20 +1093,6 @@ constexpr flags_ui::FeatureEntry::Choice kVerticalTabMigrationChoices[] = {
       FEATURE_VALUE_TYPE(features::kForcePopupToBeOpenedAsTab),      \
   })
 
-#define EMAIL_ALIASES_FEATURE_ENTRIES                                         \
-  IF_BUILDFLAG(                                                               \
-      ENABLE_EMAIL_ALIASES,                                                   \
-      EXPAND_FEATURE_ENTRIES({                                                \
-          "brave-email-aliases",                                              \
-          "Enable Email Aliases",                                             \
-          "Enable Email Aliases to create unique, private "                   \
-          "addresses that forward to your primary inbox. This allows you to " \
-          "sign up for services anonymously and keep your main account free " \
-          "from spam.",                                                       \
-          kOsAll,                                                             \
-          FEATURE_VALUE_TYPE(email_aliases::features::kEmailAliases),         \
-      }))
-
 #if !BUILDFLAG(IS_ANDROID)
 #define BRAVE_WORKSPACE_FEATURE_ENTRY                            \
   EXPAND_FEATURE_ENTRIES({                                       \
@@ -1768,7 +1754,6 @@ constexpr flags_ui::FeatureEntry::Choice kVerticalTabMigrationChoices[] = {
   PSST_FEATURE_ENTRIES                                                         \
   WAYBACK_MACHINE_FEATURE_ENTRIES                                              \
   BRAVE_FORCE_POPUP_TO_BE_OPENED_IN_NEW_TAB_FEATURE_ENTRY                      \
-  EMAIL_ALIASES_FEATURE_ENTRIES                                                \
   BRAVE_WORKSPACE_FEATURE_ENTRY                                                \
   EXPAND_FEATURE_ENTRIES({                                                     \
       "brave-origin",                                                          \

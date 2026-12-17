@@ -27,14 +27,14 @@
   kAppGuid;      \
   previous_version_ = nullptr
 
-#if defined(OFFICIAL_BUILD) && !BUILDFLAG(GOOGLE_CHROME_BRANDING)
+#if defined(RAVEN_USE_OMAHA) && !BUILDFLAG(GOOGLE_CHROME_BRANDING)
 #undef BUILDFLAG_INTERNAL_GOOGLE_CHROME_BRANDING
 #define BUILDFLAG_INTERNAL_GOOGLE_CHROME_BRANDING() (1)
 // CHROMIUM_SRC_INTERNAL_USE
 #define NEED_TO_RESET_BUILDFLAG_INTERNAL_GOOGLE_CHROME_BRANDING
 #endif
 
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
 namespace {
 DWORD BraveGetEnvironmentVariableW(const wchar_t* var,
                                    wchar_t* value,
@@ -53,7 +53,7 @@ DWORD BraveGetEnvironmentVariableW(const wchar_t* var,
 
 #undef BRAVE_READ_RESOURCES
 
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
 #undef GetEnvironmentVariableW
 #endif
 

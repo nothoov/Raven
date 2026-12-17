@@ -58,7 +58,7 @@ const wchar_t kUninstallArgumentsRegistryValue[] = L"UninstallArguments";
 const wchar_t kUninstallRegistryValue[] = L"UninstallString";
 
 // Registry key paths.
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
 // The path to the key containing each app's Clients registry key. The trailing
 // slash is required.
 const wchar_t kClientsKeyBase[] = L"Software\\RavenSoftware\\Update\\Clients\\";

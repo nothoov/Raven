@@ -80,7 +80,7 @@ if (is_brave_origin_branded) {
 }
 
 if (is_win) {
-  assert(!is_official_build && !is_brave_origin_branded && !build_omaha,
+  assert(is_official_build && !is_brave_origin_branded && !build_omaha,
          "Raven requires the independent Windows install mode.")
   assert(brave_exe == "raven" && skip_signing,
          "Use the Raven Windows build arguments.")

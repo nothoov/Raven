@@ -10,7 +10,7 @@ namespace {
 
 // Brave Update registry settings.
 const wchar_t kInstallationRegKey[] =
-    L"Software\\RavenSoftware\\Update\\ClientState";
+    L"Software\\Raven-Browser";
 
 // Copied from brave/chromium_src/chrome/install_static/chromium_install_modes.h
 #if BUILDFLAG(IS_BRAVE_ORIGIN_BRANDED)

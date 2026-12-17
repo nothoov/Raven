@@ -55,7 +55,7 @@ void ApplyRavenPalette(ui::ColorMixer& mixer, const ui::ColorProviderKey& key) {
   const SkColor frame = dark ? 0xff10111b : 0xffe7e6ef;
   const SkColor bar = dark ? 0xff1c1d2d : 0xfffbfaff;
   const SkColor field = dark ? 0xff0e0e18 : 0xffefedf7;
-  const SkColor panel = dark ? 0xff24242f : 0xffffffff;
+  const SkColor panel = dark ? 0xff141421 : 0xfffcfbff;
   const SkColor divider = dark ? 0xff393946 : 0xffd7d4e5;
   const SkColor hover = dark ? 0xff30303d : 0xffefedf8;
   const SkColor selected = dark ? 0xff3b354e : 0xffe6dfff;
@@ -71,6 +71,56 @@ void ApplyRavenPalette(ui::ColorMixer& mixer, const ui::ColorProviderKey& key) {
   const SkColor rail_hover = dark ? 0xff31293f : 0xffe6dff6;
   const SkColor rail_selected = dark ? 0xff473762 : 0xffd7c9f8;
   const SkColor rail_divider = dark ? 0xff463a59 : 0xffcec4e6;
+
+  // The same surfaces are used for native confirmations, toolbar bubbles,
+  // lists and inputs. Keep warning, validation and disabled states distinct.
+  const SkColor on_accent = dark ? 0xff18112c : 0xffffffff;
+  const SkColor inset = dark ? 0xff232339 : 0xffefedf9;
+  const SkColor focus = dark ? 0xff83eaf9 : 0xff006f82;
+  mixer[ui::kColorDialogBackground] = {panel};
+  mixer[ui::kColorDialogForeground] = {text};
+  mixer[ui::kColorBubbleBackground] = {panel};
+  mixer[ui::kColorBubbleBorder] = {divider};
+  mixer[ui::kColorBubbleFooterBackground] = {bar};
+  mixer[ui::kColorBubbleFooterBorder] = {divider};
+  mixer[ui::kColorSubtleEmphasisBackground] = {inset};
+  mixer[ui::kColorLabelForeground] = {text};
+  mixer[ui::kColorLabelForegroundSecondary] = {muted};
+  mixer[ui::kColorSeparator] = {divider};
+  mixer[ui::kColorLinkForeground] = {accent};
+  mixer[ui::kColorLinkForegroundOnBubbleFooter] = {accent};
+  mixer[ui::kColorLinkForegroundPressed] = {focus};
+  mixer[ui::kColorFocusableBorderFocused] = {focus};
+  mixer[ui::kColorFocusableBorderUnfocused] = {divider};
+  mixer[ui::kColorButtonBackgroundProminent] = {accent};
+  mixer[ui::kColorButtonBackgroundProminentFocused] = {accent};
+  mixer[ui::kColorButtonForegroundProminent] = {on_accent};
+  mixer[ui::kColorButtonBackgroundTonal] = {selected};
+  mixer[ui::kColorButtonBackgroundTonalFocused] = {selected};
+  mixer[ui::kColorButtonForegroundTonal] = {active_text};
+  mixer[ui::kColorButtonForeground] = {accent};
+  mixer[ui::kColorButtonBorder] = {rail_divider};
+  mixer[ui::kColorCheckboxContainer] = {accent};
+  mixer[ui::kColorCheckboxCheck] = {on_accent};
+  mixer[ui::kColorCheckboxOutline] = {muted};
+  mixer[ui::kColorCheckboxForegroundChecked] = {accent};
+  mixer[ui::kColorCheckboxForegroundUnchecked] = {muted};
+  mixer[ui::kColorToggleButtonTrackOn] = {accent};
+  mixer[ui::kColorToggleButtonThumbOn] = {on_accent};
+  mixer[ui::kColorTextfieldBackground] = {field};
+  mixer[ui::kColorTextfieldForeground] = {text};
+  mixer[ui::kColorTextfieldForegroundPlaceholder] = {muted};
+  mixer[ui::kColorTextfieldSelectionBackground] = {selected};
+  mixer[ui::kColorTextfieldSelectionForeground] = {text};
+  mixer[ui::kColorTextfieldOutline] = {rail_divider};
+  mixer[ui::kColorComboboxBackground] = {inset};
+  mixer[ui::kColorDropdownBackground] = {panel};
+  mixer[ui::kColorDropdownForeground] = {text};
+  mixer[ui::kColorDropdownBackgroundSelected] = {selected};
+  mixer[ui::kColorDropdownForegroundSelected] = {text};
+  mixer[ui::kColorTooltipBackground] = {bar};
+  mixer[ui::kColorTooltipForeground] = {text};
+  mixer[ui::kColorThrobber] = {accent};
 
   mixer[ui::kColorFrameActive] = {frame};
   mixer[ui::kColorFrameInactive] = {frame};

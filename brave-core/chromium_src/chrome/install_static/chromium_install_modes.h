@@ -27,7 +27,7 @@ inline constexpr wchar_t kCompanyPathName[] = L"RavenSoftware";
 
 // The brand-specific product name to be included as a component of the install
 // and user data directory paths.
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
 #if BUILDFLAG(IS_BRAVE_ORIGIN_BRANDED)
 // Brave Origin uses "Brave-Origin" instead of "Brave-Browser" to allow
 // side-by-side installation with Brave Browser.
@@ -47,18 +47,18 @@ inline constexpr char kSafeBrowsingName[] = "chromium";
 // Note: This list of indices must be kept in sync with the brand-specific
 // resource strings in chrome/installer/util/prebuild/create_string_rc.
 enum InstallConstantIndex {
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
   STABLE_INDEX,
   BETA_INDEX,
   DEV_INDEX,
   NIGHTLY_INDEX,
 #else
-  DEVELOPER_INDEX,
+  RAVEN_INDEX,
 #endif
   NUM_INSTALL_MODES,
 };
 
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
 
 // This is overriding the upstream value and shouldn't be undef'ed
 // CHROMIUM_SRC_NOLINT
@@ -363,13 +363,13 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
 #else
 
 // CHROMIUM_SRC_NOLINT
-#define CHROMIUM_INDEX DEVELOPER_INDEX
+#define CHROMIUM_INDEX RAVEN_INDEX
 
 inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
-    // The primary (and only) install mode for Brave developer build.
+    // The primary (and only) install mode for Raven standalone release.
     {
         .size = sizeof(InstallConstants),
-        .index = DEVELOPER_INDEX,  // The one and only mode for developer mode.
+        .index = RAVEN_INDEX,  // The one and only mode for the Raven release.
         .install_switch =
             "",  // No install switch for the primary install mode.
         .install_suffix =

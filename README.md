@@ -4,8 +4,8 @@ This archive supplies the modified Mozilla Public License 2.0 source files
 for the Windows build identified below. The license is in LICENSE and at
 https://www.mozilla.org/MPL/2.0/. Each file retains its existing notices.
 
-* Raven-1.101.63-Setup-x64.exe SHA-256 b8e4bcb7024d10dc2d3609726e537daa57dd6085787a299f258d39febfaecf00
-* Raven-1.101.63-Windows-x64.zip SHA-256 c391ad182fb78ef60dd6a799f776e8b715c13876752f10d0f4bcb7b58489dede
+* Raven-1.101.63-Setup-x64.exe SHA-256 cef6a70b764e75baf61e645dc97fa06634d89ab24cc5d64d92cec23c2bdb1c42
+* Raven-1.101.63-Windows-x64.zip SHA-256 4686d31ab6b41d3f7065619d4b3f9f8cefa965a6a20133afceff9dc675c1e19a
 
 ## Browser
 

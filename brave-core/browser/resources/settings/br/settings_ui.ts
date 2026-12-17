@@ -3,6 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+import {sendWithPromise} from 'chrome://resources/js/cr.js'
 import {injectStyle} from '//resources/brave/lit_overriding.js'
 import {css} from '//resources/lit/v3_0/lit.rollup.js'
 // Registers <leo-alertcenter>.
@@ -289,6 +290,112 @@ injectStyle(SettingsUiElement, css`
       border: 1px solid CanvasText;
     }
   }
+#rvBackupOpen,
+  #rvBackup button {
+    appearance: none;
+    font: inherit;
+    cursor: pointer;
+    color: var(--rv-ink);
+    background: transparent;
+    border: 0;
+  }
+  #rvBackupOpen {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    gap: 9px;
+    margin-inline-start: 12px;
+    background: var(--rv-select);
+    color: var(--rv-accent);
+    border-radius: 14px;
+    min-height: 42px;
+    padding-inline: 15px;
+    font: 600 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  }
+  #rvBackupOpen svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    height: 19px;
+    width: 19px;
+  }
+  #rvBackup {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 24px));
+    max-height: calc(100dvh - 30px);
+    padding: clamp(18px, 4vw, 26px);
+    border: 1px solid var(--rv-line);
+    border-radius: 22px;
+    box-shadow: 0 18px 80px #09051c3d;
+    background: var(--rv-sheet);
+    color: var(--rv-ink);
+    font: 400 14px/1.48 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  }
+  #rvBackup::backdrop { background: #09091e88; }
+  #rvBackupHead, #rvBackupActions:not([hidden]) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #rvBackupTitle { margin: 0; font-size: 21px; font-weight: 620; }
+  #rvBackup p { margin: 9px 0 18px; color: var(--rv-faint); }
+  #rvBackup #rvBackupClose {
+    padding: 0;
+    border-radius: 50%;
+    background: var(--rv-hover);
+    font-size: 22px;
+    width: 32px;
+    height: 32px;
+  }
+  #rvBackup :is(#rvExport, #rvImport) {
+    width: 100%;
+    text-align: start;
+    background: var(--rv-side);
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--rv-line);
+    margin-bottom: 8px;
+  }
+  #rvBackup :is(#rvExport, #rvImport)::after {
+    content: '→';
+    float: inline-end;
+    color: var(--rv-accent);
+    margin-block-start: -35px;
+    font-size: 18px;
+  }
+  #rvBackup button span { display: block; font-size: 13px; color: var(--rv-faint); padding-inline-end: 18px; }
+  #rvBackup button strong { font-weight: 620; }
+  #rvBackup button:disabled { cursor: progress; opacity: .64; }
+  #rvBackup :is(#rvExport, #rvImport):hover,
+  #rvBackupOpen:hover { background: var(--rv-select); box-shadow: inset 0 0 0 1px var(--rv-accent); }
+  #rvBackup details { font-size: 13px; margin: 10px 0 12px; }
+  #rvBackup summary { cursor: pointer; color: var(--rv-accent); font-weight: 600; }
+  #rvBackup #rvBackupNote { font-size: 12px; margin-bottom: 0; }
+  #rvBackupStatus:not(:empty) {
+    border-radius: 12px;
+    background: var(--rv-select);
+    padding: 12px 14px;
+    margin-top: 15px;
+    overflow-wrap: anywhere;
+  }
+  #rvBackupStatus.error { border-inline-start: 3px solid #ed707a; }
+  #rvBackupActions:not([hidden]) { margin-top: 16px; justify-content: flex-end; }
+  #rvBackupActions button { padding: 9px 18px; border-radius: 11px; font-weight: 600; }
+  #rvBackupActions #rvRestore { color: var(--rv-sheet); background: var(--rv-accent); }
+  #rvBackupOpen:focus-visible, #rvBackup :focus-visible {
+    outline: 2px solid var(--rv-accent);
+    outline-offset: 2px;
+  }
+  @media (max-width: 1040px) {
+    #rvBackupOpen { padding-inline: 11px; margin-inline-start: 4px; }
+    #rvBackupOpen span { display: none; }
+  }
+  @media (max-width: 660px) {
+    #toolbar[showing-search] #rvBackupOpen { display: none; }
+  }
 `)
 
 function clearSettingsMenuHighlight(this: SettingsUiElement) {
@@ -397,8 +504,298 @@ function mountRavenWordmark(ui: SettingsUiElement) {
   requestAnimationFrame(revealCurrent)
 }
 
+// Back up portable values by name. New settings require a deliberate decision
+// before they can enter a user's file. Never copy Preferences or Local State.
+type RavenPrefValue = boolean|number|string
+type RavenItems = Record<string, RavenPrefValue>
+type RavenTree = {bar: unknown[], other: unknown[], mobile: unknown[]}
+type RavenTransfer = {
+  error?: string, bookmarks?: RavenTree, skipped?: number, added?: number,
+}
+type RavenBackup = {
+  format: 'raven-profile', version: 1, settings: RavenItems, bookmarks: RavenTree,
+}
+const ravenMaxBytes = 16 * 1024 * 1024
+const ravenOptions = new Set([
+  'accessibility.captions.live_caption_enabled',
+  'accessibility.captions.live_caption_mask_offensive_words',
+  'accessibility.captions.live_translate_enabled',
+  'auto_pin_new_tab_groups', 'bookmark_bar.show_on_all_tabs', 'bookmark_bar.show_tab_groups',
+  'browser.ctrl_tab_mru', 'browser.enable_spellchecking',
+  'browser.hovercard.image_previews_enabled', 'browser.hovercard.memory_usage_enabled',
+  'browser.pin_split_tab_button', 'browser.show_forward_button', 'browser.show_home_button',
+  'browser.split_view_drag_and_drop_enabled', 'download.prompt_for_download',
+  'download_bubble.partial_view_enabled', 'enable_do_not_track', 'homepage_is_newtabpage',
+  'omnibox.keyword_space_triggering_enabled', 'omnibox.prevent_url_elisions',
+  'performance_tuning.discard_ring_treatment.enabled',
+  'performance_tuning.intervention_notification.enabled',
+  'plugins.always_open_pdf_externally',
+  'profile.content_settings.enable_quiet_permission_ui.notifications',
+  'safety_hub.unused_site_permissions_revocation.enabled',
+  'search.suggest_enabled', 'settings.a11y.apply_page_colors_only_on_increased_contrast',
+  'settings.a11y.caretbrowsing.enabled', 'settings.a11y.enable_ax_tree_fixing',
+  'settings.a11y.enable_main_node_annotations', 'settings.a11y.focus_highlight',
+  'settings.a11y.overscroll_history_navigation', 'tab_scroll_buttons.pinned_to_tabstrip',
+  'tab_search.pinned_to_tabstrip', 'translate.enabled', 'universal_optout.enabled',
+  'raven.autocomplete_enabled', 'raven.ask_widevine_install', 'raven.de_amp.enabled',
+  'raven.debounce.enabled', 'raven.enable_closing_last_tab', 'raven.enable_window_closing_confirm',
+  'raven.location_bar_is_wide', 'raven.new_tab_page.show_background_image',
+  'raven.new_tab_page.show_clock', 'raven.omnibox.bookmark_suggestions_enabled',
+  'raven.omnibox.history_suggestions_enabled', 'raven.reduce_language',
+  'raven.shields.advanced_view_enabled', 'raven.shields.stats_badge_visible',
+  'raven.show_bookmarks_button', 'raven.show_fullscreen_reminder',
+  'raven.speedreader.enabled_for_all_sites', 'raven.speedreader.feature_enabled',
+  'raven.tabs.always_hide_tab_close_button', 'raven.tabs.always_use_mini_accent_icon',
+  'raven.tabs.compact_horizontal_tabs', 'raven.tabs.middle_click_close_tab_enabled',
+  'raven.tabs.mute_indicator_not_clickable', 'raven.tabs.scrollable_horizontal_tab_strip',
+  'raven.tabs.shared_pinned_tab', 'raven.tabs.show_horizontal_tab_scroll_buttons',
+  'raven.top_site_suggestions_enabled', 'raven.web_view_rounded_corners',
+])
+const ravenRanges = new Map<string, [number, number]>([
+  ['accessibility.captions.background_opacity', [0, 100]],
+  ['accessibility.captions.text_opacity', [0, 100]],
+  ['bookmark_bar.visibility_state', [0, 2]], ['raven.new_tab_page.shows_options', [0, 2]],
+  ['raven.tabs.hover_mode', [0, 2]], ['raven.tabs.min_width_mode', [0, 2]],
+  ['performance_tuning.battery_saver_mode.state', [0, 2]],
+  ['performance_tuning.high_efficiency_mode.aggressiveness', [0, 2]],
+  ['performance_tuning.high_efficiency_mode.state', [0, 2]],
+  ['performance_tuning.high_efficiency_mode.time_before_discard_in_minutes', [1, 1440]],
+  ['profile.cookie_controls_mode', [0, 2]],
+  ['settings.a11y.requested_page_colors', [0, 4]],
+  ['webkit.webprefs.default_fixed_font_size', [6, 72]],
+  ['webkit.webprefs.default_font_size', [6, 72]],
+  ['webkit.webprefs.minimum_font_size', [0, 72]],
+])
+function ravenWebLink(input: unknown): boolean {
+  if (typeof input !== 'string' || input.length > 16384 || /[\u0000-\u001f]/.test(input)) return false
+  try {
+    const url = new URL(input)
+    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+function ravenPortable(key: string, value: unknown): value is RavenPrefValue {
+  if (typeof value === 'boolean') return ravenOptions.has(key)
+  if (typeof value === 'number') {
+    if (key === 'defaultZoom') return value >= 0.25 && value <= 5
+    if (key === 'session.restore_on_startup') return [1, 5].includes(value)
+    const range = ravenRanges.get(key)
+    return !!range && Number.isInteger(value) && value >= range[0] && value <= range[1]
+  }
+  if (typeof value !== 'string' || value.length > 512) return false
+  if (key === 'homepage') return value === '' || ravenWebLink(value)
+  if (key === 'intl.selected_languages' || key === 'translate_recent_target' ||
+      key === 'accessibility.captions.live_caption_language' ||
+      key === 'accessibility.captions.live_translate_target_language') {
+    return /^[A-Za-z0-9,-]*$/.test(value)
+  }
+  return /^webkit\.webprefs\.fonts\.(fixed|math|sansserif|serif|standard)\.Zyyy$/.test(key) &&
+      /^[\p{L}\p{N} _.-]{1,128}$/u.test(value)
+}
+async function ravenReadOptions() {
+  const settings: RavenItems = {}
+  const nativeKeys = new Map<string, string>()
+  const api = chrome.settingsPrivate
+  for (const pref of await api.getAllPrefs()) {
+    if (pref.enforcement || pref.controlledBy || pref.userControlDisabled) continue
+    const key = pref.key.replace(/^brave\./, 'raven.')
+    if (!ravenPortable(key, pref.value)) continue
+    nativeKeys.set(key, pref.key)
+    settings[key] = pref.value
+  }
+  settings['defaultZoom'] = await api.getDefaultZoom()
+  return {settings, nativeKeys}
+}
+function ravenValidate(input: unknown): {backup: RavenBackup, count: number} {
+  const bad = () => new Error('Choose a valid Raven profile backup. No changes were made.')
+  const object = (v: unknown): v is Record<string, unknown> =>
+      typeof v === 'object' && v !== null && !Array.isArray(v)
+  if (!object(input) || input['format'] !== 'raven-profile' || input['version'] !== 1 ||
+      Object.keys(input).length !== 4 || !object(input['settings']) ||
+      !object(input['bookmarks']) || Object.keys(input['bookmarks']).length !== 3) throw bad()
+  const settings = input['settings']
+  for (const [key, value] of Object.entries(settings)) {
+    if (!ravenPortable(key, value)) throw bad()
+  }
+  let count = 0
+  let nodes = 0
+  function visit(items: unknown, depth: number) {
+    if (!Array.isArray(items) || depth > 32) throw bad()
+    for (const item of items) {
+      if (++nodes > 25000 || !object(item) || Object.keys(item).length !== 2 ||
+          typeof item['title'] !== 'string' || item['title'].length > 16384) throw bad()
+      if ('children' in item) visit(item['children'], depth + 1)
+      else if (ravenWebLink(item['url'])) count++
+      else throw bad()
+    }
+  }
+  for (const key of ['bar', 'other', 'mobile']) visit(input['bookmarks'][key], 0)
+  return {backup: input as unknown as RavenBackup, count}
+}
+
+function ravenCount(n: number, noun: string) {
+  return String(n) + ' ' + noun + (n === 1 ? '' : 's')
+}
+
+function mountRavenBackup(ui: SettingsUiElement) {
+  const toolbar = ui.$.toolbar
+  if (!toolbar || toolbar.querySelector('#rvBackupOpen')) return
+  const make = <K extends 'div'|'h2'|'button'|'span'|'strong'|'input'|'details'|'summary'|'p'>(
+      tag: K, parent: HTMLElement, text = '', id = '') => {
+    const el = document.createElement(tag)
+    if (id) el.id = id
+    el.textContent = text
+    parent.append(el)
+    return el
+  }
+  const open = make('button', toolbar, '', 'rvBackupOpen')
+  open.title = 'Profile backup'
+  open.setAttribute('aria-label', open.title)
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const icon = document.createElementNS(svg.namespaceURI, 'path')
+  icon.setAttribute('d', 'M4 4h16l2 5v1H2V9z M4 11v7q0 2 2 2h12q2 0 2-2v-7 M10 14h4')
+  svg.append(icon)
+  open.append(svg)
+  make('span', open, 'Profile backup')
+  const dialog = document.createElement('dialog')
+  dialog.id = 'rvBackup'
+  dialog.setAttribute('aria-labelledby', 'rvBackupTitle')
+  ui.shadowRoot.append(dialog)
+  const heading = make('div', dialog, '', 'rvBackupHead')
+  make('h2', heading, 'Profile backup', 'rvBackupTitle')
+  const close = make('button', heading, '×', 'rvBackupClose')
+  close.setAttribute('aria-label', 'Close')
+  make('p', dialog, 'Move your web bookmarks, folders and portable settings to another Raven profile.')
+  const exportButton = make('button', dialog, '', 'rvExport')
+  make('strong', exportButton, 'Export profile')
+  make('span', exportButton, 'Save a Raven backup to a JSON file')
+  const importButton = make('button', dialog, '', 'rvImport')
+  make('strong', importButton, 'Import profile')
+  make('span', importButton, 'Choose a backup and review changes')
+  const file = make('input', dialog, '', 'rvBackupFile')
+  file.type = 'file'
+  file.accept = '.json,application/json'
+  file.hidden = true
+  const info = make('details', dialog)
+  make('summary', info, 'What’s included?')
+  make('p', info, 'Web bookmarks and folders, tab and toolbar preferences, zoom, fonts, languages, accessibility, performance and selected privacy settings. Device paths, extensions, managed settings, site permissions, passwords, cookies, history and login sessions stay on this device.')
+  make('p', dialog, 'The file is unencrypted and may contain private links. Keep it somewhere safe.', 'rvBackupNote')
+  const status = make('div', dialog, '', 'rvBackupStatus')
+  status.setAttribute('role', 'status')
+  const actions = make('div', dialog, '', 'rvBackupActions')
+  const cancel = make('button', actions, 'Cancel')
+  const apply = make('button', actions, 'Restore', 'rvRestore')
+  let pending: RavenBackup|undefined
+  let busy = false
+  function preview(value?: RavenBackup) {
+    pending = value
+    actions.hidden = !pending
+    exportButton.hidden = importButton.hidden = !!pending
+  }
+  function message(text: string, error = false) {
+    status.textContent = text
+    status.classList.toggle('error', error)
+  }
+  async function perform(job: () => Promise<void>) {
+    if (busy) return
+    busy = true
+    exportButton.disabled = importButton.disabled = close.disabled = true
+    cancel.disabled = apply.disabled = true
+    try {
+      await job()
+    } catch (e) {
+      message(e instanceof Error ? e.message : 'Unable to complete the backup.', true)
+    } finally {
+      busy = false
+      exportButton.disabled = importButton.disabled = close.disabled = false
+      cancel.disabled = apply.disabled = false
+    }
+  }
+  open.onclick = () => {
+    preview()
+    message('')
+    info.open = false
+    dialog.showModal()
+  }
+  dialog.oncancel = event => { if (busy) event.preventDefault() }
+  close.onclick = () => dialog.close()
+  cancel.onclick = () => { preview(); message(''); importButton.focus() }
+  exportButton.onclick = () => void perform(async () => {
+    message('Preparing backup…')
+    const {settings} = await ravenReadOptions()
+    const result = await sendWithPromise<RavenTransfer>('ravenTransferBookmarks')
+    if (!result.bookmarks) throw new Error(result.error || 'Unable to read bookmarks.')
+    const {backup, count} = ravenValidate({
+      format: 'raven-profile', version: 1, settings, bookmarks: result.bookmarks,
+    })
+    const blob = new Blob([JSON.stringify(backup)], {type: 'application/json'})
+    if (blob.size > ravenMaxBytes) throw new Error('This backup exceeds the 16 MB limit.')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = 'Raven-profile-' + new Date().toISOString().slice(0, 10) + '.json'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    message('Download requested for ' + ravenCount(count, 'bookmark') + ' and ' +
+        ravenCount(Object.keys(settings).length, 'setting') + '.' +
+        (result.skipped ? ' Skipped ' + result.skipped + ' unsupported links.' : ''))
+  })
+  importButton.onclick = () => { file.value = ''; file.click() }
+  file.onchange = () => void perform(async () => {
+    const selection = file.files?.item(0)
+    if (!selection) return
+    preview()
+    message('Checking file…')
+    if (selection.size > ravenMaxBytes) throw new Error('Choose a file smaller than 16 MB.')
+    const source = await selection.text()
+    let parsed: unknown
+    try { parsed = JSON.parse(source) } catch { throw new Error('This file is not valid JSON.') }
+    const {backup, count} = ravenValidate(parsed)
+    const {settings} = await ravenReadOptions()
+    const changes = Object.entries(backup.settings).filter(([key, value]) =>
+        Object.hasOwn(settings, key) && value !== settings[key]).length
+    message('Merge ' + ravenCount(count, 'bookmark') + ' and change ' +
+        ravenCount(changes, 'setting') + '? Existing bookmarks stay in place. Only restore files you trust.')
+    preview(backup)
+  })
+  apply.onclick = () => void perform(async () => {
+    const backup = pending
+    if (!backup) return
+    message('Restoring profile…')
+    const {settings, nativeKeys} = await ravenReadOptions()
+    const result = await sendWithPromise<RavenTransfer>('ravenTransferBookmarks', backup.bookmarks)
+    if (result.error || typeof result.added !== 'number') {
+      throw new Error(result.error || 'Unable to restore bookmarks.')
+    }
+    let changed = 0
+    let skipped = 0
+    for (const [key, value] of Object.entries(backup.settings)) {
+      if (value === settings[key]) continue
+      const nativeKey = nativeKeys.get(key)
+      try {
+        if (key === 'defaultZoom' && typeof value === 'number') {
+          chrome.settingsPrivate.setDefaultZoom(value)
+        } else if (!nativeKey || !await chrome.settingsPrivate.setPref(nativeKey, value)) {
+          skipped++
+          continue
+        }
+        changed++
+      } catch {
+        skipped++
+      }
+    }
+    preview()
+    message('Added ' + result.added + (result.added === 1 ? ' bookmark or folder' : ' bookmarks or folders') +
+        ' and changed ' + ravenCount(changed, 'setting') + '.' +
+        (skipped ? ' Skipped ' + ravenCount(skipped, 'unavailable setting') + '.' : ''))
+  })
+}
+
 function addAlertCenter(this: SettingsUiElement) {
   mountRavenWordmark(this)
+  mountRavenBackup(this)
   // Not a lit_mangler, as upstream's template holds a nested template in an
   // attribute value, which can't be round-tripped. Lit only manages the nodes
   // between its own markers, so this one is left alone by renders.

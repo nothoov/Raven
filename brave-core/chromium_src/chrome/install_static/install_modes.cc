@@ -11,7 +11,7 @@ namespace install_static {
 
 namespace {
 
-#if !defined(OFFICIAL_BUILD)
+#if !defined(RAVEN_USE_OMAHA)
 std::wstring GetUnregisteredKeyPathForProduct() {
   return std::wstring(L"Software\\").append(kProductPathName);
 }
@@ -20,7 +20,7 @@ std::wstring GetUnregisteredKeyPathForProduct() {
 }  // namespace
 
 std::wstring GetClientsKeyPath(const wchar_t* app_guid) {
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
   return std::wstring(L"Software\\RavenSoftware\\Update\\Clients\\")
       .append(app_guid);
 #else
@@ -29,7 +29,7 @@ std::wstring GetClientsKeyPath(const wchar_t* app_guid) {
 }
 
 std::wstring GetClientStateKeyPath(const wchar_t* app_guid) {
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
   return std::wstring(L"Software\\RavenSoftware\\Update\\ClientState\\")
       .append(app_guid);
 #else
@@ -38,7 +38,7 @@ std::wstring GetClientStateKeyPath(const wchar_t* app_guid) {
 }
 
 std::wstring GetClientStateMediumKeyPath(const wchar_t* app_guid) {
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
   return std::wstring(L"Software\\RavenSoftware\\Update\\ClientStateMedium\\")
       .append(app_guid);
 #else

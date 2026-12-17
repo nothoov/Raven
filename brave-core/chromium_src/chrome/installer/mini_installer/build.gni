@@ -178,11 +178,13 @@ template("brave_mini_installer_archive_action") {
       "//brave/out/raven-guard/RavenTranslate/manifest.json",
       "//brave/out/raven-guard/RavenTranslate/controller.js",
       "//brave/out/raven-guard/RavenTranslate/page.js",
+      "//brave/out/raven-guard/RavenTranslate/language.js",
       "//brave/out/raven-guard/RavenTranslate/popup.js",
       "//brave/out/raven-guard/RavenTranslate/popup.css",
       "//brave/out/raven-guard/RavenTranslate/popup.html",
       "//brave/out/raven-guard/RavenTranslate/translate.html",
       "//brave/out/raven-guard/RavenTranslate/translate.js",
+      "//brave/out/raven-guard/RavenTranslate/offer.js",
     ]
     outputs = [ "$root_out_dir/RavenTranslate/{{source_file_part}}" ]
   }
@@ -270,7 +272,9 @@ template("brave_mini_installer_archive_action") {
       "$root_out_dir/RavenTranslate/engine/index.js",
       "$root_out_dir/RavenTranslate/engine/registry.js",
       "$root_out_dir/RavenTranslate/engine/worker.js",
+      "$root_out_dir/RavenTranslate/language.js",
       "$root_out_dir/RavenTranslate/manifest.json",
+      "$root_out_dir/RavenTranslate/offer.js",
       "$root_out_dir/RavenTranslate/page.js",
       "$root_out_dir/RavenTranslate/popup.css",
       "$root_out_dir/RavenTranslate/popup.html",

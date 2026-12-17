@@ -323,7 +323,7 @@ export function getBuildArgs(config: Config) {
       brave_product_name: 'raven',
       brave_exe: 'raven',
       is_brave_origin_branded: false,
-      is_official_build: false,
+      is_official_build: true,
       is_debug: false,
       is_component_build: false,
       enable_updater: false,

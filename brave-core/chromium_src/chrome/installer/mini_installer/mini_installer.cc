@@ -22,12 +22,12 @@
 #include "chrome/installer/mini_installer/mini_string.h"
 #include "chrome/installer/mini_installer/regkey.h"
 
-#if defined(OFFICIAL_BUILD) && !BUILDFLAG(GOOGLE_CHROME_BRANDING)
+#if defined(RAVEN_USE_OMAHA) && !BUILDFLAG(GOOGLE_CHROME_BRANDING)
 #undef BUILDFLAG_INTERNAL_GOOGLE_CHROME_BRANDING
 #define BUILDFLAG_INTERNAL_GOOGLE_CHROME_BRANDING() (1)
 // CHROMIUM_SRC_INTERNAL_USE
 #define NEED_TO_RESET_BUILDFLAG_INTERNAL_GOOGLE_CHROME_BRANDING
-#endif  // defined(OFFICIAL_BUILD)
+#endif  // defined(RAVEN_USE_OMAHA)
 
 #define BRAVE_STUFF_PATCH_FLAG_INTO_WINDOWS_ERROR                            \
   if (exit_code.IsSuccess() && setup_type.compare(kLZMAResourceType) == 0) { \

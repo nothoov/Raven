@@ -8,7 +8,7 @@
 
 namespace google_update {
 
-#if defined(OFFICIAL_BUILD)
+#if defined(RAVEN_USE_OMAHA)
 #if BUILDFLAG(IS_BRAVE_ORIGIN_BRANDED)
 // Brave Origin uses separate app GUIDs from Brave Browser to allow
 // side-by-side installation and independent update infrastructure.
