@@ -53,9 +53,9 @@
 namespace {
 
 // CNG BCRYPT_ECCPUBLIC_BLOB for Raven's P-256 update key. Only this public
-// point is shipped. The signing key stays in the publisher's Windows profile.
+// point is shipped. The 1.101.65 installer is signed by the previous key.
 constexpr std::string_view kRavenUpdatePublicKeyHex =
-    "4543533120000000ec88740ee4bce9b46f78e2db0144417f81927e310823f8c35c4a68a5dfe3757629ad027392303da04eacd75e5495dfae794a3857fce763e12c6ff89128895cc1";
+    "4543533120000000c110d184601cb6b94816b118035875bb83e1dad309e89365742441c289b2aeced205d893814b675e7a8c599115d66dcfc3696328c4d0e69137bc1fcf0b95bbd6";
 
 bool RavenVerifyUpdateSignature(const std::string& version,
                                 int size,
@@ -2042,8 +2042,11 @@ namespace {
 
 constexpr char kRavenReleaseStatus[] = "raven.releases.status";
 constexpr char kRavenSkippedVersion[] = "raven.releases.skipped_version";
-constexpr char kRavenLatestRelease[] =
-    "https://api.github.com/repos/nothoov/Raven/releases/latest";
+// 1.101.64 only checks /latest with the original public key. Keep 1.101.65
+// there for late upgrades. Newer clients check recent releases independently
+// of GitHub's Latest badge. No release can supply an alternative public key.
+constexpr char kRavenReleaseList[] =
+    "https://api.github.com/repos/nothoov/Raven/releases?per_page=10";
 
 // UI sequence only. The request and notice are shared across all normal
 // windows. Neither remote metadata nor preferences ever supply an arbitrary URL.
@@ -2376,15 +2379,33 @@ void RavenReleaseResponse(std::optional<std::string> body) {
   const auto* response = loader->ResponseInfo();
   if (!body || loader->NetError() != net::OK || !response || !response->headers ||
       response->headers->response_code() != 200 ||
-      loader->GetFinalURL() != GURL(kRavenLatestRelease)) {
+      loader->GetFinalURL() != GURL(kRavenReleaseList)) {
     prefs->SetString(kRavenReleaseStatus, "unavailable");
     return;
   }
-  auto data = base::JSONReader::ReadDict(*body, base::JSON_PARSE_RFC, 32);
-  auto version = data ? RavenPublishedVersion(*data) : std::nullopt;
+  auto releases = base::JSONReader::ReadList(*body, base::JSON_PARSE_RFC, 32);
+  const base::DictValue* data = nullptr;
+  std::optional<std::string> version;
+  // GitHub publication order can differ from numeric version order. Choose
+  // the highest stable candidate, then authenticate that exact entry. A bad
+  // signature must not select another release or start an installer download.
+  if (releases) {
+    for (const auto& entry : *releases) {
+      const auto* release = entry.GetIfDict();
+      if (!release) {
+        continue;
+      }
+      const auto candidate = RavenPublishedVersion(*release);
+      if (candidate &&
+          (!version || base::Version(*candidate) > base::Version(*version))) {
+        data = release;
+        version = candidate;
+      }
+    }
+  }
   const base::Version installed(
       version_info::GetBraveVersionWithoutChromiumMajorVersion());
-  if (!version || !installed.IsValid() || installed.components().size() != 3) {
+  if (!data || !version || !installed.IsValid() || installed.components().size() != 3) {
     prefs->SetString(kRavenReleaseStatus, "unavailable");
     return;
   }
@@ -2420,7 +2441,7 @@ void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
       "raven_public_release_check", R"(
         semantics {
           sender: "Raven release checker"
-          description: "Look up the latest public Raven release on GitHub."
+          description: "Check recent public Raven releases on GitHub for a signed update."
           trigger: "Once on startup with a regular browser window."
           data: "Fixed public URL. No profile identifiers or browsing data."
           destination: OTHER
@@ -2432,7 +2453,7 @@ void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
           policy_exception_justification: "No browser policy for public release checks."
         })");
   auto request = std::make_unique<network::ResourceRequest>();
-  request->url = GURL(kRavenLatestRelease);
+  request->url = GURL(kRavenReleaseList);
   request->credentials_mode = network::mojom::CredentialsMode::kOmit;
   request->redirect_mode = network::mojom::RedirectMode::kError;
   request->load_flags = net::LOAD_DISABLE_CACHE;
@@ -2440,7 +2461,7 @@ void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
   session.loader = network::SimpleURLLoader::Create(std::move(request), annotation);
   session.loader->SetTimeoutDuration(base::Seconds(10));
   session.loader->DownloadToString(factory.get(), base::BindOnce(&RavenReleaseResponse),
-                                   256 * 1024);
+                                   2 * 1024 * 1024);
 }
 
 void RavenCheckOnce(BrowserWindowInterface* browser) {

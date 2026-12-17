@@ -1,11 +1,11 @@
-# Raven 1.101.64 for Windows x64
+# Raven 1.101.65 for Windows x64
 
 This archive supplies the modified Mozilla Public License 2.0 source files
 for the Windows build identified below. The license is in LICENSE and at
 https://www.mozilla.org/MPL/2.0/. Each file retains its existing notices.
 
-* Raven-1.101.64-Setup-x64.exe SHA-256 b9635fb4e1907377fa0ca1a36fbcc8f3224a3c0bc6da2c0b22df55bdbb6403f3
-* Raven-1.101.64-Windows-x64.zip SHA-256 30bb8b7c1fda7bc6dc9c1ac0c9b7cc073e80c3b12bdc7f506272cc622937b33c
+* Raven-1.101.65-Setup-x64.exe SHA-256 eb2afe2bc9ed2c8a3250b90308d36f79d6c1143415cf14aadf9e3133f6053a7f
+* Raven-1.101.65-Windows-x64.zip SHA-256 77747d0628f8016fb778c3c10426cede0df09ba7c26b4f15a4b74c2a17b5d36b
 
 ## Browser
 
@@ -24,7 +24,7 @@ are downloaded on demand.
 
 ## Filter data
 
-The readable filter data is supplied directly inside the 159.1.101.64/
+The readable filter data is supplied directly inside the 159.1.101.65/
 directory of the Windows package and installed application. The folder
 gkboaolpopklhgplhaaiboijnklogmbc/ contains list_catalog.json, sources.json
 with pinned inputs and checksums, NOTICE.txt and the related licenses.
