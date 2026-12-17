@@ -36,7 +36,7 @@ When you close the browser window, choose **Keep playing**. Raven keeps the musi
 
 - **Find the tab playing audio.** Press **Ctrl+Shift+A** to see playing media above your other tabs and recently closed pages.
 - **Adjust the sound.** Click the waveform in the toolbar to open Raven Audio. The five-band equalizer starts off. Turn it on to try a preset or tune each band.
-- **Save media.** For supported streams you have permission to download, choose an available format and quality in Raven Audio.
+- **Save media.** Choose MP3 or FLAC for audio, or MP4 for video, in Raven Audio or the **Save media** menu. Use this for supported media you have permission to download. Converting a compressed stream to FLAC preserves the decoded sound without restoring lost detail.
 
 ## Control what each site can do
 
@@ -52,15 +52,16 @@ Use the arrows in the lower-right corner of a new tab to change the background. 
 | --- | --- |
 | ![Raven Home with a moonlit mountain landscape](images/dusk.png) | ![Raven Home with the warm sunset colors of Ember](images/ember.png) |
 
-- **Translate pages.** Choose a language from **Translate page** in the toolbar. After the language packs download, Raven translates page text on your device. Save your choice to translate the next page in one click.
+- **Translate pages.** Raven can offer to translate a page when it detects another language. Choose a target language or open **Translate page** in the toolbar. Once the language packs download, translation runs on your device. You can switch back to the original text.
 - **Bring your bookmarks and history.** Open `raven://settings/importData` and choose a browser profile. Available items vary by browser. You’ll need to sign in to websites again.
+- **Back up your profile.** In **Settings → Profile backup**, export bookmarks, folders and supported settings to a JSON file. Import it on another Raven installation. Keep the file private because it’s unencrypted. Passwords, cookies and signed-in sessions stay out of the backup.
 - **Manage inactive tabs.** In **Settings → System**, choose how soon Memory Saver puts idle tabs to sleep and which sites should always stay active.
 
 ## Install
 
-Run [Raven-1.101.63-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.63/Raven-1.101.63-Setup-x64.exe). Setup installs Raven for your Windows account and opens the browser when it finishes.
+Run [Raven-1.101.63-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.63/Raven-1.101.63-Setup-x64.exe). On a fresh install, choose a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when installation finishes.
 
-If Raven is already installed, close its windows and exit any player in the notification area before choosing **Reinstall and open Raven**. Your bookmarks, passwords and settings stay in place.
+If Raven is already installed, close its windows and exit any player in the notification area before choosing **Reinstall and open Raven**. Setup keeps your existing folder, bookmarks, passwords and settings. To move Raven, uninstall it with the browsing data box unchecked, then run Setup again and choose the new location.
 
 The Windows installer is unsigned. Windows may show an unknown publisher warning.
 
