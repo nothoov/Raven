@@ -4,13 +4,29 @@
 <p align="center">A browser with a floating music player, built-in ad and tracker blocking, and on-device page translation.</p>
 
 <p align="center">
-  <strong><a href="https://github.com/nothoov/Raven/releases/download/v1.101.63/Raven-1.101.63-Setup-x64.exe">Download Raven 1.101.63 for Windows x64</a></strong> ·
+  <strong><a href="https://github.com/nothoov/Raven/releases/download/v1.101.64/Raven-1.101.64-Setup-x64.exe">Download Raven 1.101.64 for Windows x64</a></strong> ·
   <a href="#install">Installation</a> ·
   <a href="https://github.com/nothoov/Raven/releases">Releases</a> ·
   <a href="https://discord.gg/89YeTh3zgB">Discord</a>
 </p>
 
-![Raven 1.101.63 with the Gaming background, browser toolbar, search box and shortcuts](images/home.png)
+![Raven Home with the Gaming background, browser toolbar, search box and shortcuts](images/home.png)
+
+## Customize your window
+
+Right-click an empty spot on the tab strip and select **Menu Bar** to show File, Edit, View, History, Bookmarks, Profiles, Tools and Help above your tabs. The menu bar is off by default. To hide it again, choose **View → Menu Bar**.
+
+In **Settings → Appearance**, turn on **OLED black** while using Dark mode to give the toolbar, Settings and Home a black background. Turning it off brings your wallpaper back.
+
+![Raven in OLED black mode with the menu bar above the tabs and the bookmarks toolbar below the address bar](images/oled.png)
+
+## Keep bookmarks in view
+
+Starting in 1.101.64, Raven shows the bookmarks bar below the address bar on every page when it has bookmarks. If you chose to hide the bar or show it only on new tabs, Raven keeps that choice.
+
+- Right-click the tab strip and open **Bookmarks Toolbar** to show bookmarks on every page, on new tabs only, or never.
+- Press **Ctrl+Shift+B** to show or hide the bar.
+- Press **Ctrl+Shift+O** to open Bookmarks. Move any links or folders you want on the toolbar into **Bookmarks bar**.
 
 ## Keep listening while you work
 
@@ -59,17 +75,17 @@ Use the arrows in the lower-right corner of a new tab to change the background. 
 
 ## Install
 
-Run [Raven-1.101.63-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.63/Raven-1.101.63-Setup-x64.exe). On a fresh install, choose a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when installation finishes.
+Run [Raven-1.101.64-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.64/Raven-1.101.64-Setup-x64.exe) on Windows x64. On a fresh install, choose **Browse** to pick a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when it finishes.
 
-If Raven is already installed, close its windows and exit any player in the notification area before choosing **Reinstall and open Raven**. Setup keeps your existing folder, bookmarks, passwords and settings. To move Raven, uninstall it with the browsing data box unchecked, then run Setup again and choose the new location.
+To change the installation folder later, uninstall Raven with the browsing data box unchecked, then run Setup again and choose a new folder.
 
-The Windows installer is unsigned. Windows may show an unknown publisher warning.
+Windows may list the installer’s publisher as unknown. Raven verifies its own update signature separately.
 
 ## Updates
 
-When you open the first regular window after starting Raven, it checks [GitHub Releases](https://github.com/nothoov/Raven/releases) once. If there’s a newer version, choose **Download** to get the installer or **Skip** to dismiss that version. A skipped update stays available under **Settings → About Raven**. You decide when to run the installer.
+Starting with 1.101.64, installed copies of Raven check [GitHub Releases](https://github.com/nothoov/Raven/releases) at startup. Raven downloads and verifies updates in the background. Choose **Restart now** when the update is ready, or keep browsing and let Raven finish the next time you open it. You can skip a version while it downloads in **Settings → About Raven** and resume it there later.
 
-If you installed an earlier copy of 1.101.63, run the [latest Setup](https://github.com/nothoov/Raven/releases/tag/v1.101.63) once. The startup check looks for a higher version number, so it skips replacements with the same number.
+To update from 1.101.63, download [Raven 1.101.64](https://github.com/nothoov/Raven/releases/tag/v1.101.64), close all Raven windows and exit Raven Player in the Windows notification area. Run Setup and choose **Reinstall and open Raven** if prompted. Setup keeps your installation folder, bookmarks, passwords and settings.
 
 ## Uninstall
 
@@ -79,4 +95,4 @@ Run Setup again and choose **Uninstall Raven**, or open **Settings → Apps → 
 
 Contact [Raven Support on Discord](https://discord.gg/89YeTh3zgB) and include the version shown in **Settings → About Raven**.
 
-The [MPL-covered source for this release](https://github.com/nothoov/Raven/tree/mpl-1.101.63) is available at no charge under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). [Source for the first 1.101.63 build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) is also available. For other copies of 1.101.63, use the [source history](https://github.com/nothoov/Raven/commits/mpl-1.101.63/). Each source README lists the matching Setup checksum. You can also request the covered source on Discord.
+Source covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) is available at no charge for [Raven 1.101.64](https://github.com/nothoov/Raven/tree/mpl-1.101.64) and [Raven 1.101.63](https://github.com/nothoov/Raven/tree/mpl-1.101.63). For earlier copies of 1.101.63, see the [first build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) or [source history](https://github.com/nothoov/Raven/commits/mpl-1.101.63/). Each source README lists the matching installer checksum. You can also request the covered source on Discord.
