@@ -4,7 +4,7 @@
 <p align="center">A browser with a floating music player, built-in ad and tracker blocking, and on-device page translation.</p>
 
 <p align="center">
-  <strong><a href="https://github.com/nothoov/Raven/releases/download/v1.101.65/Raven-1.101.65-Setup-x64.exe">Download Raven 1.101.65 for Windows x64</a></strong> ·
+  <strong><a href="https://github.com/nothoov/Raven/releases/download/v1.101.66/Raven-1.101.66-Setup-x64.exe">Download Raven 1.101.66 for Windows x64</a></strong> ·
   <a href="#install">Installation</a> ·
   <a href="https://github.com/nothoov/Raven/releases">Releases</a> ·
   <a href="https://discord.gg/89YeTh3zgB">Discord</a>
@@ -34,6 +34,8 @@ Press **Ctrl+Shift+M** to open **Raven Player** or bring it back to the front. E
 
 When you close the browser window, choose **Keep playing**. Raven keeps the music tab open in the background. Close the player to send it to the Windows notification area, then click the Raven icon to bring it back. If the browser window is still open, closing the player leaves playback on the page.
 
+Widevine is enabled by default on Windows for services that use protected playback. You can turn it off in **Settings → Extensions**. Raven keeps an existing choice to leave it off.
+
 <table>
   <tr>
     <th width="50%">Raven Player and Tab Search</th>
@@ -58,6 +60,8 @@ When you close the browser window, choose **Keep playing**. Raven keeps the musi
 
 Click **Guard** beside the address bar to see what Raven blocked and adjust protections for the current site. In **Settings → Guard**, choose defaults for ads, trackers, cookies, scripts and HTTPS upgrades.
 
+On supported sites, Raven can dismiss a stuck cookie banner once the site records your choice. You still decide whether to accept or decline cookies.
+
 ![Raven Guard settings with tracking protection, HTTPS upgrades and cookie controls](images/guard.png)
 
 ## Make Raven yours
@@ -75,7 +79,7 @@ Use the arrows in the lower-right corner of a new tab to change the background. 
 
 ## Install
 
-Run [Raven-1.101.65-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.65/Raven-1.101.65-Setup-x64.exe) on Windows x64. On a fresh install, choose **Browse** to pick a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when it finishes.
+Run [Raven-1.101.66-Setup-x64.exe](https://github.com/nothoov/Raven/releases/download/v1.101.66/Raven-1.101.66-Setup-x64.exe) on Windows x64. On a fresh install, choose **Browse** to pick a folder on a local fixed drive or keep the default. Setup shows the full destination and opens Raven when it finishes.
 
 To change the installation folder later, uninstall Raven with the browsing data box unchecked, then run Setup again and choose a new folder.
 
@@ -83,11 +87,11 @@ Windows may list the installer’s publisher as unknown. Raven verifies its own 
 
 ## Updates
 
-- **If you installed 1.101.64**, open Raven once 1.101.65 is available to download it in the background. Choose **Restart now** when prompted, or let Raven finish the next time you open it.
-- **Raven 1.101.63** needs a manual update. Close Raven and exit Raven Player in the Windows notification area, then run [Setup](#install).
-- **Portable copies** use manual updates.
+- **Raven 1.101.65 or later** checks for updates at startup. A standard per-user installation downloads and verifies the update in the background. Choose **Restart now** when prompted or finish the update the next time you open Raven. You can skip an update and resume it from **Settings → About Raven**.
+- **Raven 1.101.64** updates to 1.101.65 first. Restart Raven to finish that update, then let it check again.
+- **Raven 1.101.63 and portable copies** need a manual update. Close Raven and exit Raven Player in the Windows notification area before running [Setup](#install).
 
-GitHub’s **Latest** label will stay on 1.101.65 so anyone still using 1.101.64 can get this update. Starting with 1.101.65, Raven checks the [stable releases](https://github.com/nothoov/Raven/releases) at startup and verifies each update’s signature before installation. You can skip a download in **Settings → About Raven** and resume it there later.
+GitHub’s **Latest** badge stays on 1.101.65 for the older updater. The download button at the top of this page links directly to the newest version.
 
 ## Uninstall
 
@@ -97,4 +101,4 @@ Run Setup again and choose **Uninstall Raven**, or open **Settings → Apps → 
 
 Contact [Raven Support on Discord](https://discord.gg/89YeTh3zgB) and include the version shown in **Settings → About Raven**.
 
-Find the source covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) for [Raven 1.101.65](https://github.com/nothoov/Raven/tree/mpl-1.101.65), [Raven 1.101.64](https://github.com/nothoov/Raven/tree/mpl-1.101.64), and [Raven 1.101.63](https://github.com/nothoov/Raven/tree/mpl-1.101.63). For earlier copies of 1.101.63, see the [first build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) or [source history](https://github.com/nothoov/Raven/commits/mpl-1.101.63/). Each source README lists the matching installer checksum. You can also request the covered source on Discord.
+Find the source covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) for [Raven 1.101.66](https://github.com/nothoov/Raven/tree/mpl-1.101.66), [Raven 1.101.65](https://github.com/nothoov/Raven/tree/mpl-1.101.65), [Raven 1.101.64](https://github.com/nothoov/Raven/tree/mpl-1.101.64), and [Raven 1.101.63](https://github.com/nothoov/Raven/tree/mpl-1.101.63). For earlier copies of 1.101.63, see the [first build](https://github.com/nothoov/Raven/tree/bc57652e606236e74cce9cf39a36b55b2ca293da) or [source history](https://github.com/nothoov/Raven/commits/mpl-1.101.63/). Each source README lists the matching installer checksum. You can also request the covered source on Discord.
