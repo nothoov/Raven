@@ -135,6 +135,9 @@ template("brave_mini_installer_archive_action") {
   }
   copy("raven_guard_RavenMedia_guard") {
     sources = [
+      "//brave/out/raven-guard/RavenMedia/guard/manifest.json",
+      "//brave/out/raven-guard/RavenMedia/guard/consent.js",
+      "//brave/out/raven-guard/RavenMedia/guard/amazon-consent.js",
       "//brave/out/raven-guard/RavenMedia/guard/audio.js",
       "//brave/out/raven-guard/RavenMedia/guard/picker.js",
       "//brave/out/raven-guard/RavenMedia/guard/player.js",
@@ -235,7 +238,10 @@ template("brave_mini_installer_archive_action") {
       "$root_out_dir/RavenMedia/MEDIA-NOTICES.txt",
       "$root_out_dir/RavenMedia/RavenMedia.exe",
       "$root_out_dir/RavenMedia/RavenQuickSave.exe",
+      "$root_out_dir/RavenMedia/guard/amazon-consent.js",
       "$root_out_dir/RavenMedia/guard/audio.js",
+      "$root_out_dir/RavenMedia/guard/consent.js",
+      "$root_out_dir/RavenMedia/guard/manifest.json",
       "$root_out_dir/RavenMedia/guard/picker.js",
       "$root_out_dir/RavenMedia/guard/player.js",
       "$root_out_dir/RavenMedia/guard/popup.css",

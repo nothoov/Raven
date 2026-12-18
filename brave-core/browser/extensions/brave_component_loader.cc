@@ -50,6 +50,13 @@ void BraveComponentLoader::AddDefaultComponentExtensions(
   UpdateBraveExtension();
   // Raven audio service begin
 #if BUILDFLAG(IS_WIN)
+  if (!profile_->IsGuestSession()) {
+    base::FilePath guard_root;
+    if (base::PathService::Get(base::DIR_MODULE, &guard_root)) {
+      Add(R"rvguard({"manifest_version":3,"name":"Raven Guard","version":"1.0.0","description":"Dismiss a stuck cookie notice after the site confirms your choice.","key":"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvroWSizx6092SrJ0fymxqLG1MbFKJyCoSdVDurGCM2190YWRSggfuhncfQu7tY6KlHbzk7ikAKL9EXiiqjK+cIjiKwrWDJUsM04qZXKTKkAzV9GYgIOalBvldrRERH5XZuBWHwWK5vSb2KNFkTYx0yarK1MmxgLJRgisVYAmRawcCSgFq1e57tCQmjKuTqK82Hblx1rAT9dLdQG4TwiP0Oq7j0KSNhHo/ru/JF1ANJ/v8tn52O+BVKA7zK0zQIXuOgQ2uZv3Tb1wryshxSOcMAZ4K8HmzOzjjfMpZeoaVWhwl6ruPTebxRg8JuY8IjP86U6UdnHet+bVdKqm99qWnwIDAQAB","incognito":"split","content_scripts":[{"matches":["https://*/*","http://*/*"],"js":["consent.js"],"run_at":"document_idle","world":"ISOLATED","all_frames":true},{"matches":["https://music.amazon.co.uk/*"],"js":["amazon-consent.js"],"run_at":"document_start","world":"MAIN"}]})rvguard",
+          guard_root.AppendASCII("RavenMedia").AppendASCII("guard"));
+    }
+  }
   if (!profile_->IsOffTheRecord() && !profile_->IsGuestSession()) {
     base::FilePath root;
     if (base::PathService::Get(base::DIR_MODULE, &root)) {

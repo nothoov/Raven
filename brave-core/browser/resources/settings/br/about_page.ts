@@ -286,7 +286,7 @@ const modifyAboutPage = (root: ShadowRoot) => {
       const links = document.createElement('nav')
       for (const [label, url] of [
         ['Mozilla Public License 2.0', 'https://www.mozilla.org/MPL/2.0/'],
-        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.65'],
+        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.66'],
         ['Open source credits', 'chrome://credits/'],
         ['Original notices and source', 'chrome://version/#notices'],
       ] as const) {

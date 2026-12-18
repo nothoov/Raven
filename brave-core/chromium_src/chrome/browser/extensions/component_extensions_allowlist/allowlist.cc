@@ -19,7 +19,7 @@ namespace extensions {
 namespace {
 
 bool IsComponentExtensionAllowlistedBraveImpl(const std::string& extension_id) {
-  const char* const kAllowed[] = {brave_extension_id, "ddobmnjdofcpflbfhpaipoefiamobcgf", "hhabfgghppmlbjkfifmfkmafbhmhkgnj"};
+  const char* const kAllowed[] = {brave_extension_id, "ddobmnjdofcpflbfhpaipoefiamobcgf", "hhabfgghppmlbjkfifmfkmafbhmhkgnj", "nchopcinnbfchjfdkmmagphcociialnn"};
 
   for (const auto* id : kAllowed) {
     if (extension_id == id) {
