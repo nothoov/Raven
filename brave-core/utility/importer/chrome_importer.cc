@@ -13,8 +13,10 @@
 #include "base/files/file_util.h"
 #include "base/json/json_reader.h"
 #include "base/logging.h"
+#include "base/functional/bind.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
+#include "sql/sqlite_result_code_values.h"
 #include "base/values.h"
 #include "brave/common/importer/scoped_copy_file.h"
 #include "brave/grit/brave_generated_resources.h"
@@ -54,33 +56,58 @@ double chromeTimeToDouble(int64_t time) {
 // from Raven's default provider and reject non-web URLs and userinfo.
 void ImportRavenSiteSearch(const base::FilePath& source_path,
                            ImporterBridge* bridge) {
+  int last_error = 0;
   sql::Database db(sql::DatabaseOptions()
                        .set_read_only(true)
                        .set_exclusive_locking(false),
                    sql::Database::Tag("Web"));
+  // Open() can close the connection and clear a SQLITE_BUSY error. Capture
+  // the primary status while SQLite still has the handle, not the SQL text.
+  db.set_error_callback(base::BindRepeating(
+      [](int* saved, int error, sql::Statement*) { *saved = error; }, &last_error));
+  auto failed = [&]() {
+    const int error = last_error ? last_error : db.GetErrorCode();
+    const auto code = static_cast<sql::SqliteResultCode>(error & 0xff);
+    const bool locked = code == sql::SqliteResultCode::kBusy ||
+                        code == sql::SqliteResultCode::kLocked;
+    bridge->RavenIssues(0, locked, !locked);
+  };
   if (!db.Open(source_path.AppendASCII("Web Data"))) {
+    failed();
     return;
   }
   constexpr char query[] =
-      "SELECT short_name, keyword, url FROM keywords "
+      "SELECT short_name, keyword, url, "
+      "COALESCE(search_url_post_params, '')='' "
+      "AND length(keyword) BETWEEN 1 AND 256 "
+      "AND length(short_name) BETWEEN 1 AND 512 "
+      "AND length(url) BETWEEN 1 AND 8192 FROM keywords "
       "WHERE prepopulate_id=0 AND starter_pack_id=0 "
       "AND created_by_policy=0 AND enforced_by_policy=0 "
       "AND safe_for_autoreplace=0 AND is_active IN (0,1) "
-      "AND COALESCE(search_url_post_params, '')='' "
-      "AND length(keyword) BETWEEN 1 AND 256 "
-      "AND length(short_name) BETWEEN 1 AND 512 "
-      "AND length(url) BETWEEN 1 AND 8192";
+      "ORDER BY keyword COLLATE NOCASE, keyword, url";
   if (!db.IsSQLValid(query)) {
+    failed();
     return;
   }
   sql::Statement s(db.GetReadonlyStatement(query));
+  if (!s.is_valid()) {
+    failed();
+    return;
+  }
+  uint32_t skipped = 0;
   std::vector<user_data_importer::SearchEngineInfo> batch;
   while (s.Step()) {
+    if (!s.ColumnInt(3)) {
+      ++skipped;
+      continue;
+    }
     const std::string url = s.ColumnString(2);
     const GURL target(url);
     if (!target.is_valid() || !target.SchemeIsHTTPOrHTTPS() ||
         target.has_username() || target.has_password() ||
         url.find("{searchTerms}") == std::string::npos) {
+      ++skipped;
       continue;
     }
     batch.push_back({base::UTF8ToUTF16(url), s.ColumnString16(1),
@@ -92,6 +119,12 @@ void ImportRavenSiteSearch(const base::FilePath& source_path,
   }
   if (!batch.empty()) {
     bridge->SetKeywords(batch, /*unique_on_host_and_path=*/false);
+  }
+  if (!s.Succeeded()) {
+    failed();
+  }
+  if (skipped) {
+    bridge->RavenIssues(skipped, 0, 0);
   }
 }
 
@@ -136,15 +169,20 @@ void ChromeImporter::StartImport(
 void ChromeImporter::ImportHistory() {
   base::FilePath history_path = source_path_.Append(
       base::FilePath::StringType(FILE_PATH_LITERAL("History")));
-  if (!base::PathExists(history_path))
+  if (!base::PathExists(history_path)) {
+    bridge_->RavenIssues(0, 0, 1);
     return;
+  }
 
   ScopedCopyFile copy_history_file(history_path);
-  if (!copy_history_file.copy_success())
+  if (!copy_history_file.copy_success()) {
+    bridge_->RavenIssues(0, 0, 1);
     return;
+  }
 
   sql::Database db(sql::Database::Tag("History"));
   if (!db.Open(copy_history_file.copied_file_path())) {
+    bridge_->RavenIssues(0, 0, 1);
     return;
   }
 
@@ -158,6 +196,7 @@ void ChromeImporter::ImportHistory() {
 
   sql::Statement s(db.GetUniqueStatement(query));
   if (!s.is_valid()) {
+    bridge_->RavenIssues(0, 0, 1);
     return;
   }
   s.BindInt64(0, ui::PAGE_TRANSITION_CHAIN_END);
@@ -166,10 +205,12 @@ void ChromeImporter::ImportHistory() {
   s.BindInt64(3, ui::PAGE_TRANSITION_MANUAL_SUBFRAME);
   s.BindInt64(4, ui::PAGE_TRANSITION_KEYWORD_GENERATED);
 
+  uint32_t skipped_history = 0;
   std::vector<user_data_importer::ImporterURLRow> rows;
   while (s.Step() && !cancelled()) {
     GURL url(s.ColumnString(0));
     if (!url.is_valid() || s.ColumnInt64(2) <= 0) {
+      ++skipped_history;
       continue;
     }
 
@@ -189,6 +230,9 @@ void ChromeImporter::ImportHistory() {
     }
   }
 
+  if (!cancelled() && (skipped_history || !s.Succeeded())) {
+    bridge_->RavenIssues(skipped_history, 0, !s.Succeeded());
+  }
   if (!rows.empty() && !cancelled())
     bridge_->SetHistoryItems(rows,
                              user_data_importer::VISIT_SOURCE_CHROME_IMPORTED);
@@ -199,19 +243,27 @@ void ChromeImporter::ImportBookmarks() {
   base::FilePath bookmarks_path = source_path_.Append(
       base::FilePath::StringType(FILE_PATH_LITERAL("Bookmarks")));
   ScopedCopyFile copy_bookmark_file(bookmarks_path);
-  if (!copy_bookmark_file.copy_success())
+  if (!copy_bookmark_file.copy_success()) {
+    bridge_->RavenIssues(0, 0, 1);
     return;
+  }
 
   base::ReadFileToString(copy_bookmark_file.copied_file_path(),
                          &bookmarks_content);
   std::optional<base::DictValue> bookmark_dict = base::JSONReader::ReadDict(
       bookmarks_content, base::JSON_PARSE_CHROMIUM_EXTENSIONS);
-  if (!bookmark_dict)
+  if (!bookmark_dict) {
+    bridge_->RavenIssues(0, 0, 1);
     return;
+  }
 
   std::vector<user_data_importer::ImportedBookmarkEntry> bookmarks;
   const base::DictValue* roots = bookmark_dict->FindDict("roots");
-  if (roots) {
+  if (!roots) {
+    bridge_->RavenIssues(0, 0, 1);
+    return;
+  }
+  {
     // Importing bookmark bar items
     const base::DictValue* bookmark_bar = roots->FindDict("bookmark_bar");
     if (bookmark_bar) {
@@ -360,7 +412,11 @@ void ChromeImporter::RecursiveReadBookmarksFolder(
         std::vector<std::u16string> path = parent_path;
         path.push_back(name);
         RecursiveReadBookmarksFolder(dict, path, is_in_toolbar, bookmarks);
-      } else if (type && *type == "url" && url && GURL(*url).is_valid()) {
+      } else if (type && *type == "url") {
+        if (!url || !GURL(*url).is_valid()) {
+          bridge_->RavenIssues(1, 0, 0);
+          continue;
+        }
         entry.in_toolbar = is_in_toolbar;
         entry.is_folder = false;
         entry.url = GURL(*url);

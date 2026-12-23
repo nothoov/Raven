@@ -45,7 +45,7 @@ export function StatsWidget() {
 
   return (
     <div className='raven-guard' data-css-scope={style.scope}>
-      <WidgetMenu>
+      <WidgetMenu label={getString(S.NEW_TAB_STATS_TITLE)}>
         <leo-menu-item onClick={() => actions.setShowShieldsStats(false)}>
           <Icon name='eye-off' /> {getString(S.NEW_TAB_HIDE_STATS_WIDGET_LABEL)}
         </leo-menu-item>

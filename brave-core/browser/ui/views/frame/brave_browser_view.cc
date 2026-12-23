@@ -9,6 +9,7 @@
 #include "base/command_line.h"
 #include "base/json/json_reader.h"
 #include "base/no_destructor.h"
+#include "base/timer/timer.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/version.h"
 #include "brave/components/version_info/version_info.h"
@@ -16,6 +17,7 @@
 #include "components/prefs/pref_service.h"
 #include "net/base/load_flags.h"
 #include "net/base/net_errors.h"
+#include "net/base/network_change_notifier.h"
 #include "net/http/http_response_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -2054,6 +2056,10 @@ struct RavenReleaseSession {
   bool queued = false;
   bool started = false;
   bool shown = false;
+  bool waiting_for_network = false;
+  unsigned retries = 0;
+  base::OneShotTimer next_check;
+  std::string failed_version;
   std::string version;
   std::string phase;
   std::string hash;
@@ -2117,6 +2123,77 @@ bool RavenRegularWindow(BrowserWindowInterface* browser) {
          browser->GetProfile()->IsRegularProfile() &&
          !browser->GetProfile()->IsOffTheRecord() &&
          !browser->GetProfile()->IsGuestSession();
+}
+
+// Re-evaluate the current windows when a timer fires. Never keep a profile
+// alive to service a timer or check from a private-only process.
+bool RavenCanCheck() {
+  if (!g_browser_process || browser_shutdown::HasShutdownStarted() ||
+      browser_shutdown::IsTryingToQuit())
+    return false;
+  const auto* cmd = base::CommandLine::ForCurrentProcess();
+  if (cmd->HasSwitch("disable-background-networking") || cmd->HasSwitch("headless"))
+    return false;
+  bool found = false;
+  GlobalBrowserCollection::GetInstance()->ForEach(
+      [&found](BrowserWindowInterface* browser) {
+        found = RavenRegularWindow(browser);
+        return !found;
+      });
+  return found;
+}
+
+void RavenFetchRelease();
+
+// Only a failed network check needs a reconnect observer. The session
+// outlives all windows. Remove the observer before retrying the request.
+class RavenReconnectObserver final
+    : public net::NetworkChangeNotifier::NetworkChangeObserver {
+ public:
+  void OnNetworkChanged(net::NetworkChangeNotifier::ConnectionType type) override {
+    auto& s = RavenRelease();
+    if (type == net::NetworkChangeNotifier::CONNECTION_NONE ||
+        !s.waiting_for_network || s.queued || s.loader || !RavenCanCheck())
+      return;
+    s.queued = true;
+    s.next_check.Start(FROM_HERE, base::Seconds(2),
+                       base::BindOnce(&RavenFetchRelease));
+  }
+};
+
+void RavenWatchNetwork(bool watch) {
+  auto& s = RavenRelease();
+  if (s.waiting_for_network == watch)
+    return;
+  static base::NoDestructor<RavenReconnectObserver> observer;
+  if (watch)
+    net::NetworkChangeNotifier::AddNetworkChangeObserver(observer.get());
+  else
+    net::NetworkChangeNotifier::RemoveNetworkChangeObserver(observer.get());
+  s.waiting_for_network = watch;
+}
+
+// This timer is shared by all windows. A reconnect can accelerate a pending
+// retry, but never adds an attempt. Do not repeat an installer failure.
+void RavenScheduleCheck(bool network_error) {
+  auto& s = RavenRelease();
+  base::TimeDelta delay = base::Hours(6);
+  constexpr std::array<base::TimeDelta, 3> delays = {
+      base::Seconds(30), base::Minutes(2), base::Minutes(10)};
+  if (network_error && s.retries < delays.size()) {
+    delay = delays[s.retries++];
+    RavenWatchNetwork(true);
+  } else {
+    s.retries = 0;
+    RavenWatchNetwork(false);
+  }
+  s.next_check.Start(FROM_HERE, delay, base::BindOnce(&RavenFetchRelease));
+}
+
+void RavenCheckComplete(const char* phase, bool network_error = false) {
+  RavenRelease().phase = phase;
+  g_browser_process->local_state()->SetString(kRavenReleaseStatus, phase);
+  RavenScheduleCheck(network_error);
 }
 
 // Signed user-level updates. Network and preference state is UI-only. Registry
@@ -2201,8 +2278,12 @@ void RavenUpdateStatus(const char* phase) {
     return;
   auto& s = RavenRelease();
   s.phase = phase;
+  if (s.phase == "failed")
+    s.failed_version = s.version;
   g_browser_process->local_state()->SetString(kRavenReleaseStatus,
       s.phase == "manual" ? s.version : s.phase + ":" + s.version);
+  if (s.phase == "manual" || s.phase == "skipped" || s.phase == "failed")
+    RavenScheduleCheck(false);
 }
 
 void RavenOfferRelease(BrowserWindowInterface* browser);
@@ -2347,21 +2428,39 @@ void RavenOfferRelease(BrowserWindowInterface* browser) {
     return;
   }
   session.shown = true;
+  const auto local = [](const char16_t* en, const char16_t* de,
+                        const char16_t* es, const char16_t* fr,
+                        const char16_t* ar) {
+    const auto& locale = g_browser_process->GetApplicationLocale();
+    if (locale.starts_with("de")) return de;
+    if (locale.starts_with("es")) return es;
+    if (locale.starts_with("fr")) return fr;
+    if (locale.starts_with("ar")) return ar;
+    return en;
+  };
   auto model = ui::DialogModel::Builder()
       .SetIcon(ui::ImageModel::FromImageSkia(
           gfx::CreateVectorIcon(kAppMenuColorIcon, 32, 0xffc1afff)))
-      .SetTitle(u"Raven " + base::ASCIIToUTF16(session.version) + u" is ready")
+      .SetTitle(u"Raven " + base::ASCIIToUTF16(session.version) +
+                local(u" is ready", u" ist bereit", u" está listo",
+                      u" est prêt", u" جاهز"))
       .AddParagraph(ui::DialogModelLabel(
-          u"Restart to finish updating, or keep browsing and Raven will "
-          u"finish the next time you open it."))
+          local(u"Restart to finish updating, or keep browsing and Raven will finish the next time you open it.",
+                u"Starte Raven jetzt neu oder surfe weiter. Das Update wird beim nächsten Start abgeschlossen.",
+                u"Reinicia ahora o sigue navegando. Raven terminará la actualización la próxima vez que lo abras.",
+                u"Redémarrez maintenant ou continuez à naviguer. Raven terminera la mise à jour au prochain démarrage.",
+                u"أعد التشغيل الآن أو تابع التصفح. سيكمل Raven التحديث في المرة التالية التي تفتحه فيها.")))
       .AddOkButton(
           base::BindOnce([](base::WeakPtr<BrowserWindowInterface> window) {
             if (RavenRegularWindow(window.get()) && RavenRelease().phase == "ready")
               chrome::AttemptRelaunch();
           }, browser->GetWeakPtr()),
-          ui::DialogModel::Button::Params().SetLabel(u"Restart now"))
+          ui::DialogModel::Button::Params().SetLabel(local(
+              u"Restart now", u"Jetzt neu starten", u"Reiniciar ahora",
+              u"Redémarrer", u"إعادة التشغيل الآن")))
       .AddCancelButton(base::DoNothing(),
-          ui::DialogModel::Button::Params().SetLabel(u"Later"))
+          ui::DialogModel::Button::Params().SetLabel(local(
+              u"Later", u"Später", u"Más tarde", u"Plus tard", u"لاحقًا")))
       .SetCloseActionCallback(base::DoNothing())
       .DisableCloseOnDeactivate()
       .OverrideDefaultButton(ui::mojom::DialogButton::kNone)
@@ -2375,12 +2474,14 @@ void RavenReleaseResponse(std::optional<std::string> body) {
   if (browser_shutdown::HasShutdownStarted() || !g_browser_process) {
     return;
   }
-  auto* prefs = g_browser_process->local_state();
   const auto* response = loader->ResponseInfo();
   if (!body || loader->NetError() != net::OK || !response || !response->headers ||
       response->headers->response_code() != 200 ||
       loader->GetFinalURL() != GURL(kRavenReleaseList)) {
-    prefs->SetString(kRavenReleaseStatus, "unavailable");
+    // Respect rate limiting and HTTP denials. Short retries are for
+    // transport failures, e.g. startup before Wi-Fi has connected.
+    RavenCheckComplete("unavailable", loader->NetError() != net::OK &&
+        (!response || !response->headers));
     return;
   }
   auto releases = base::JSONReader::ReadList(*body, base::JSON_PARSE_RFC, 32);
@@ -2406,35 +2507,47 @@ void RavenReleaseResponse(std::optional<std::string> body) {
   const base::Version installed(
       version_info::GetBraveVersionWithoutChromiumMajorVersion());
   if (!data || !version || !installed.IsValid() || installed.components().size() != 3) {
-    prefs->SetString(kRavenReleaseStatus, "unavailable");
+    RavenCheckComplete("unavailable");
     return;
   }
   if (base::Version(*version) <= installed) {
-    prefs->SetString(kRavenReleaseStatus, "current");
+    RavenCheckComplete("current");
     return;
   }
   if (!RavenReadSignedAsset(*data, *version)) {
-    prefs->SetString(kRavenReleaseStatus, "unverified");
+    RavenCheckComplete("unverified");
     return;
   }
+  // A scheduled poll must not relaunch a failed installer indefinitely.
+  // Keep offering the explicit Retry button for that same signed version.
+  const bool failed_same_version = session.failed_version == *version;
   session.version = *version;
+  if (failed_same_version) {
+    RavenUpdateStatus("failed");
+    return;
+  }
+  RavenUpdateStatus("preparing");
   RavenPrepareUpdate();
 }
 
-void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
+void RavenFetchRelease() {
   auto& session = RavenRelease();
+  session.next_check.Stop();
+  RavenWatchNetwork(false);
   session.queued = false;
-  if (browser_shutdown::HasShutdownStarted() || !g_browser_process) {
+  if (session.loader || session.phase == "preparing" || session.phase == "installing" ||
+      session.phase == "downloading" || session.phase == "ready") {
     return;
   }
-  if (!RavenRegularWindow(window.get()) &&
-      !RavenRegularWindow(GlobalBrowserCollection::GetInstance()->GetLastActiveBrowser())) {
+  if (!RavenCanCheck()) {
+    session.started = false;
     return;
   }
   session.started = true;
+  g_browser_process->local_state()->SetString(kRavenReleaseStatus, "checking");
   auto factory = g_browser_process->shared_url_loader_factory();
   if (!factory) {
-    g_browser_process->local_state()->SetString(kRavenReleaseStatus, "unavailable");
+    RavenCheckComplete("unavailable", true);
     return;
   }
   constexpr auto annotation = net::DefineNetworkTrafficAnnotation(
@@ -2442,7 +2555,8 @@ void RavenFetchRelease(base::WeakPtr<BrowserWindowInterface> window) {
         semantics {
           sender: "Raven release checker"
           description: "Check recent public Raven releases on GitHub for a signed update."
-          trigger: "Once on startup with a regular browser window."
+          trigger: "At startup, periodically, after a network failure or by "
+                   "user request, only with a regular browser window."
           data: "Fixed public URL. No profile identifiers or browsing data."
           destination: OTHER
           destination_other: "GitHub"
@@ -2484,9 +2598,8 @@ void RavenCheckOnce(BrowserWindowInterface* browser) {
   }
   session.queued = true;
   g_browser_process->local_state()->SetString(kRavenReleaseStatus, "checking");
-  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-      FROM_HERE, base::BindOnce(&RavenFetchRelease, browser->GetWeakPtr()),
-      base::Seconds(2));
+  session.next_check.Start(FROM_HERE, base::Seconds(2),
+                           base::BindOnce(&RavenFetchRelease));
 }
 }  // namespace
 
@@ -2494,14 +2607,26 @@ void RavenCheckOnce(BrowserWindowInterface* browser) {
 // a recent user gesture. The page cannot pass a URL, version or command line.
 void RavenHandleUpdateAction(const std::string& action) {
   auto& s = RavenRelease();
-  if (!g_browser_process || browser_shutdown::HasShutdownStarted() || s.version.empty())
+  if (!RavenCanCheck())
+    return;
+  if (action == "check") {
+    if (!s.loader && !s.queued) {
+      s.retries = 0;
+      RavenFetchRelease();
+    }
+    return;
+  }
+  if (s.version.empty())
     return;
   auto* prefs = g_browser_process->local_state();
   if (action == "skip" && s.phase == "downloading") {
     s.loader.reset();
     prefs->SetString(kRavenSkippedVersion, s.version);
     RavenUpdateStatus("skipped");
-  } else if (action == "resume" && (s.phase == "skipped" || s.phase == "failed")) {
+  } else if (action == "resume" && !s.loader && !s.queued &&
+             (s.phase == "skipped" || s.phase == "failed")) {
+    s.next_check.Stop();
+    s.failed_version.clear();
     prefs->ClearPref(kRavenSkippedVersion);
     RavenUpdateStatus("preparing");
     RavenPrepareUpdate();

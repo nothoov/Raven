@@ -9,106 +9,176 @@ import type { PropertyValues } from '//resources/lit/v3_0/lit.rollup.js'
 
 import { SettingsAboutPageElement } from '../about_page/about_page.js'
 import { sendWithPromise } from 'chrome://resources/js/cr.js'
-
+import { addWebUiListener, removeWebUiListener } from 'chrome://resources/js/cr.js'
 // Raven release about begin
-// Never initiate a second check from Settings. The process-wide checker also
-// owns the installer. Only send fixed action names on explicit clicks.
-const ravenReleaseStatus = async (host: HTMLElement, installed: string) => {
-  host.setAttribute('role', 'status')
-  let previousState = ''
-  let checks = 0
-  for (;;) {
-    let result: string
-    try {
-      result = await sendWithPromise<string>('getRavenReleaseStatus')
-    } catch {
-      break
+// The browser process owns checks and installs. A single local-state listener
+// updates each About page, including when another window starts a check.
+const ravenReleaseCopy = {
+  en: {
+    check: 'Check again', checking: 'Checking for updates…', current: 'Raven is up to date.',
+    disabled: 'Automatic update checks are disabled for this session.',
+    failedCheck: 'Unable to check for updates. Raven will retry automatically.',
+    unverified: 'Raven could not verify this update. No changes were made.',
+    manual: '$1 is available.', download: 'Download for Windows',
+    ready: '$1 is ready. Restart to finish updating.', restart: 'Restart now',
+    failed: 'Could not update to $1.', retry: 'Retry',
+    skipped: 'You skipped $1.', resume: 'Update now',
+    downloading: 'Downloading $1…', skip: 'Skip this version',
+    installing: 'Installing $1…', preparing: 'Preparing $1…',
+  },
+  de: {
+    check: 'Erneut prüfen', checking: 'Updates werden gesucht…', current: 'Raven ist aktuell.',
+    disabled: 'Automatische Updateprüfungen sind in dieser Sitzung deaktiviert.',
+    failedCheck: 'Updates konnten nicht gesucht werden. Raven versucht es später erneut.',
+    unverified: 'Raven konnte das Update nicht verifizieren. Es wurde nichts geändert.',
+    manual: '$1 ist verfügbar.', download: 'Für Windows herunterladen',
+    ready: '$1 ist bereit. Zum Abschließen neu starten.', restart: 'Jetzt neu starten',
+    failed: 'Update auf $1 fehlgeschlagen.', retry: 'Erneut versuchen',
+    skipped: '$1 wurde übersprungen.', resume: 'Jetzt aktualisieren',
+    downloading: '$1 wird heruntergeladen…', skip: 'Diese Version überspringen',
+    installing: '$1 wird installiert…', preparing: '$1 wird vorbereitet…',
+  },
+  es: {
+    check: 'Volver a buscar', checking: 'Buscando actualizaciones…', current: 'Raven está actualizado.',
+    disabled: 'Las comprobaciones automáticas están desactivadas en esta sesión.',
+    failedCheck: 'No se pudieron buscar actualizaciones. Raven volverá a intentarlo.',
+    unverified: 'Raven no pudo verificar la actualización. No se realizaron cambios.',
+    manual: '$1 está disponible.', download: 'Descargar para Windows',
+    ready: '$1 está listo. Reinicia para terminar la actualización.', restart: 'Reiniciar ahora',
+    failed: 'No se pudo actualizar a $1.', retry: 'Reintentar',
+    skipped: 'Omitiste $1.', resume: 'Actualizar ahora',
+    downloading: 'Descargando $1…', skip: 'Omitir esta versión',
+    installing: 'Instalando $1…', preparing: 'Preparando $1…',
+  },
+  fr: {
+    check: 'Vérifier à nouveau', checking: 'Recherche de mises à jour…', current: 'Raven est à jour.',
+    disabled: 'La recherche automatique des mises à jour est désactivée pour cette session.',
+    failedCheck: 'Impossible de rechercher les mises à jour. Raven réessaiera automatiquement.',
+    unverified: 'Raven n’a pas pu vérifier cette mise à jour. Aucune modification effectuée.',
+    manual: '$1 est disponible.', download: 'Télécharger pour Windows',
+    ready: '$1 est prêt. Redémarrez pour terminer la mise à jour.', restart: 'Redémarrer',
+    failed: 'Échec de la mise à jour vers $1.', retry: 'Réessayer',
+    skipped: 'Vous avez ignoré $1.', resume: 'Mettre à jour',
+    downloading: 'Téléchargement de $1…', skip: 'Ignorer cette version',
+    installing: 'Installation de $1…', preparing: 'Préparation de $1…',
+  },
+  ar: {
+    check: 'البحث مجددًا', checking: 'جارٍ البحث عن تحديثات…', current: 'لديك أحدث إصدار من Raven.',
+    disabled: 'البحث التلقائي عن التحديثات معطّل في هذه الجلسة.',
+    failedCheck: 'تعذّر البحث عن تحديثات. سيعيد Raven المحاولة تلقائيًا.',
+    unverified: 'تعذّر التحقق من التحديث. لم يتم إجراء أي تغييرات.',
+    manual: 'يتوفر $1.', download: 'تنزيل لنظام Windows',
+    ready: '$1 جاهز. أعد التشغيل لإكمال التحديث.', restart: 'إعادة التشغيل الآن',
+    failed: 'تعذّر التحديث إلى $1.', retry: 'إعادة المحاولة',
+    skipped: 'تخطيت $1.', resume: 'التحديث الآن',
+    downloading: 'جارٍ تنزيل $1…', skip: 'تخطي هذا الإصدار',
+    installing: 'جارٍ تثبيت $1…', preparing: 'جارٍ تحضير $1…',
+  },
+}
+
+const ravenReleaseLanguage = () => {
+  const lang = document.documentElement.lang.toLowerCase().split('-')[0]
+  return lang === 'ar' || lang === 'es' || lang === 'de' || lang === 'fr' ? lang : 'en'
+}
+
+const ravenRenderRelease = (host: HTMLElement, installed: string, result: string) => {
+  const lang = ravenReleaseLanguage()
+  const copy = ravenReleaseCopy[lang]
+  // Keep the action separate from the live status read by assistive software.
+  if (host.nextElementSibling?.id === 'raven-check-again') host.nextElementSibling.remove()
+  const buttonFor = (text: string, command: string) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'raven-update-action'
+    button.textContent = text
+    button.onclick = () => {
+      chrome.send('ravenUpdateRequiringGesture', [command, result])
     }
-    if (result === 'checking' && ++checks < 17) {
-      host.textContent = 'Checking for updates…'
-      await new Promise<void>(resolve => window.setTimeout(resolve, 1000))
-      continue
-    }
-    if (result === 'current') {
-      host.textContent = 'Raven is up to date.'
-      return
-    }
-    if (result === 'disabled') {
-      host.textContent = 'Automatic update checks are disabled for this session.'
-      return
-    }
-    const valid = (s: string) =>
-      /^(?:0|[1-9][0-9]{0,9})(?:\.(?:0|[1-9][0-9]{0,9})){2}$/.test(s) &&
-      s.split('.').every(n => Number(n) <= 4294967295)
-    if (result === 'unverified') {
-      host.textContent = 'Raven could not verify this update. No changes were made.'
-      return
-    }
-    const fields = result.split(':')
-    const phase = fields.length === 2 ? fields[0] : 'manual'
-    const version = fields.length === 2 ? fields[1] : result
-    if (valid(installed) && valid(version)) {
-      const previous = installed.split('.').map(Number)
-      const next = version.split('.').map(Number)
-      const diff = next.findIndex((n, i) => n !== previous[i])
-      if (diff >= 0 && next[diff] > previous[diff]) {
-        const label = 'Raven ' + version
-        if (phase === 'manual') {
-          const download = document.createElement('a')
-          download.id = 'raven-download-release'
-          download.target = '_blank'
-          download.rel = 'noopener noreferrer'
-          download.href = 'https://github.com/nothoov/Raven/releases/download/v' +
-              version + '/Raven-' + version + '-Setup-x64.exe'
-          download.textContent = 'Download for Windows'
-          host.replaceChildren(label + ' is available. ', download)
-          return
-        }
-        const action = (message: string, text: string, command: string) => {
-          const button = document.createElement('button')
-          button.type = 'button'
-          button.className = 'raven-update-action'
-          button.textContent = text
-          button.onclick = () => {
-            chrome.send('ravenUpdateRequiringGesture', [command])
-            // An in-flight download already has a status refresh pending.
-            if (command === 'resume') {
-              button.disabled = true
-              window.setTimeout(() => {
-                if (host.isConnected) void ravenReleaseStatus(host, installed)
-              }, 250)
-            }
-          }
-          host.replaceChildren(message + ' ', button)
-        }
-        if (phase === 'ready') {
-          action(label + ' is ready. Restart to finish updating.', 'Restart now', 'restart')
-          return
-        }
-        if (phase === 'failed' || phase === 'skipped') {
-          action(phase === 'failed' ? 'Could not update to ' + label + '.' :
-            'You skipped ' + label + '.', phase === 'failed' ? 'Retry' : 'Update now', 'resume')
-          return
-        }
-        if (phase === 'downloading' || phase === 'installing' || phase === 'preparing') {
-          if (previousState !== result) {
-            if (phase === 'downloading') {
-              action('Downloading ' + label + '…', 'Skip this version', 'skip')
-            } else {
-              host.textContent = (phase === 'installing' ? 'Installing ' : 'Preparing ') +
-                  label + '…'
-            }
-            previousState = result
-          }
-          await new Promise<void>(resolve => window.setTimeout(resolve, 1000))
-          if (!host.isConnected) return
-          continue
-        }
+    return button
+  }
+  const allowCheck = () => {
+    const button = buttonFor(copy.check, 'check')
+    button.id = 'raven-check-again'
+    host.after(button)
+  }
+  if (result === 'disabled' || result === 'checking') {
+    host.textContent = copy[result]
+    return
+  }
+  if (result === 'current' || result === 'unverified') {
+    host.textContent = copy[result]
+    allowCheck()
+    return
+  }
+  const valid = (s: string) =>
+    /^(?:0|[1-9][0-9]{0,9})(?:\.(?:0|[1-9][0-9]{0,9})){2}$/.test(s) &&
+    s.split('.').every(n => Number(n) <= 4294967295)
+  const fields = result.split(':')
+  const phase = fields.length === 2 ? fields[0] : 'manual'
+  const version = fields.length === 2 ? (fields[1] ?? '') : result
+  if (valid(installed) && valid(version)) {
+    const previous = installed.split('.').map(Number)
+    const next = version.split('.').map(Number)
+    const diff = next.findIndex((n, i) => n !== previous[i])
+    if (diff >= 0 && (next[diff] ?? 0) > (previous[diff] ?? 0)) {
+      const product = 'Raven ' + version
+      const label = lang === 'ar' ? '\u2066' + product + '\u2069' : product
+      if (phase === 'manual') {
+        const download = document.createElement('a')
+        download.id = 'raven-download-release'
+        download.target = '_blank'
+        download.rel = 'noopener noreferrer'
+        download.href = 'https://github.com/nothoov/Raven/releases/download/v' +
+            version + '/Raven-' + version + '-Setup-x64.exe'
+        download.textContent = copy.download
+        host.replaceChildren(copy.manual.replace('$1', label) + ' ', download)
+        allowCheck()
+        return
+      }
+      const action = (message: string, text: string, command: string) => {
+        host.replaceChildren(message.replace('$1', label) + ' ', buttonFor(text, command))
+      }
+      if (phase === 'ready') {
+        action(copy.ready, copy.restart, 'restart')
+        return
+      }
+      if (phase === 'failed' || phase === 'skipped') {
+        action(copy[phase], phase === 'failed' ? copy.retry : copy.resume, 'resume')
+        allowCheck()
+        return
+      }
+      if (phase === 'downloading') {
+        action(copy.downloading, copy.skip, 'skip')
+        return
+      }
+      if (phase === 'installing' || phase === 'preparing') {
+        host.textContent = copy[phase].replace('$1', label)
+        return
       }
     }
-    break
   }
-  host.textContent = 'Unable to check for updates. Raven will try again next time you start it.'
+  host.textContent = copy.failedCheck
+  allowCheck()
+}
+
+let ravenListener: ReturnType<typeof addWebUiListener> | undefined
+const ravenReleaseStatus = async (host: HTMLElement, installed: string) => {
+  host.setAttribute('role', 'status')
+  const ref = new WeakRef(host)
+  if (ravenListener) removeWebUiListener(ravenListener)
+  let received = false
+  ravenListener = addWebUiListener('raven-release-status', (status: string) => {
+    received = true
+    const element = ref.deref()
+    if (element) ravenRenderRelease(element, installed, status)
+  })
+  let result: string
+  try {
+    result = await sendWithPromise<string>('getRavenReleaseStatus')
+  } catch {
+    result = 'unavailable'
+  }
+  if (!received) ravenRenderRelease(host, installed, result)
 }
 // Raven release about end
 
@@ -265,7 +335,7 @@ const modifyAboutPage = (root: ShadowRoot) => {
     engine.textContent = 'Engine ' + parts[2]
     const updates = document.createElement('div')
     updates.className = 'raven-update-note'
-    void ravenReleaseStatus(updates, parts[1])
+    void ravenReleaseStatus(updates, parts[1] ?? '')
     version.replaceWith(link, engine, updates)
   }
 
@@ -286,7 +356,7 @@ const modifyAboutPage = (root: ShadowRoot) => {
       const links = document.createElement('nav')
       for (const [label, url] of [
         ['Mozilla Public License 2.0', 'https://www.mozilla.org/MPL/2.0/'],
-        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.66'],
+        ['Raven MPL source', 'https://github.com/nothoov/Raven/tree/mpl-1.101.67'],
         ['Open source credits', 'chrome://credits/'],
         ['Original notices and source', 'chrome://version/#notices'],
       ] as const) {

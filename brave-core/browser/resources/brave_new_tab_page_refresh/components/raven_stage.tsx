@@ -109,7 +109,8 @@ export function website(value: string) {
     const url = new URL(explicit ? text : 'https://' + text)
     if (url.username || url.password || !/^https?:$/.test(url.protocol)) return null
     if (!url.hostname || url.hostname.startsWith('.') || url.hostname.includes('..')) return null
-    return url.href
+    // URL escaping can expand a short Unicode path past the stored limit.
+    return url.href.length <= 4096 ? url.href : null
   } catch {
     return null
   }

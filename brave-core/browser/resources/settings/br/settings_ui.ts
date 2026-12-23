@@ -373,6 +373,8 @@ injectStyle(SettingsUiElement, css`
   #rvBackupOpen:hover { background: var(--rv-select); box-shadow: inset 0 0 0 1px var(--rv-accent); }
   #rvBackup details { font-size: 13px; margin: 10px 0 12px; }
   #rvBackup summary { cursor: pointer; color: var(--rv-accent); font-weight: 600; }
+  #rvBackupChanges > div { max-height: min(25dvh, 180px); overflow: auto; overflow-wrap: anywhere; }
+  #rvBackupChanges p { margin: 6px 0; }
   #rvBackup #rvBackupNote { font-size: 12px; margin-bottom: 0; }
   #rvBackupStatus:not(:empty) {
     border-radius: 12px;
@@ -511,9 +513,15 @@ type RavenItems = Record<string, RavenPrefValue>
 type RavenTree = {bar: unknown[], other: unknown[], mobile: unknown[]}
 type RavenTransfer = {
   error?: string, bookmarks?: RavenTree, skipped?: number, added?: number,
+  links?: number, folders?: number, matched?: number,
+}
+type RavenExtras = {
+  home?: Array<{name: string, url: string}>,
+  translation?: {target?: string, offers?: boolean, oneClick?: boolean},
 }
 type RavenBackup = {
-  format: 'raven-profile', version: 1, settings: RavenItems, bookmarks: RavenTree,
+  format: 'raven-profile', version: 1|2, settings: RavenItems, bookmarks: RavenTree,
+  extras?: RavenExtras,
 }
 const ravenMaxBytes = 16 * 1024 * 1024
 const ravenOptions = new Set([
@@ -607,35 +615,127 @@ async function ravenReadOptions() {
   settings['defaultZoom'] = await api.getDefaultZoom()
   return {settings, nativeKeys}
 }
-function ravenValidate(input: unknown): {backup: RavenBackup, count: number} {
+function ravenValidate(input: unknown): {backup: RavenBackup, count: number, folders: number} {
   const bad = () => new Error('Choose a valid Raven profile backup. No changes were made.')
   const object = (v: unknown): v is Record<string, unknown> =>
       typeof v === 'object' && v !== null && !Array.isArray(v)
-  if (!object(input) || input['format'] !== 'raven-profile' || input['version'] !== 1 ||
-      Object.keys(input).length !== 4 || !object(input['settings']) ||
+  if (!object(input) || input['format'] !== 'raven-profile' ||
+      (input['version'] !== 1 && input['version'] !== 2) ||
+      Object.keys(input).length !== (input['version'] === 1 ? 4 : 5) || !object(input['settings']) ||
       !object(input['bookmarks']) || Object.keys(input['bookmarks']).length !== 3) throw bad()
+  if (input['version'] === 2) {
+    const extras = input['extras']
+    if (!object(extras) || Object.keys(extras).some(k => k !== 'home' && k !== 'translation')) throw bad()
+    const links = extras['home']
+    if (links !== undefined) {
+      if (!Array.isArray(links) || links.length > 18) throw bad()
+      const seen = new Set<string>()
+      for (const item of links) {
+        if (!object(item) || Object.keys(item).length !== 2 ||
+            typeof item['name'] !== 'string' || !item['name'].trim() || item['name'].length > 48 ||
+            typeof item['url'] !== 'string' || item['url'].length > 4096 ||
+            !ravenWebLink(item['url']) || new URL(item['url']).href !== item['url'] ||
+            seen.has(item['url'])) throw bad()
+        seen.add(item['url'])
+      }
+    }
+    const translation = extras['translation']
+    if (translation !== undefined) {
+      if (!object(translation)) throw bad()
+      for (const [key, value] of Object.entries(translation)) {
+        if (key === 'target') {
+          if (typeof value !== 'string' || !/^[a-z]{2,3}(-[A-Z][a-z]{3})?$/.test(value)) throw bad()
+        } else if (!['offers', 'oneClick'].includes(key) || typeof value !== 'boolean') throw bad()
+      }
+    }
+  }
   const settings = input['settings']
   for (const [key, value] of Object.entries(settings)) {
     if (!ravenPortable(key, value)) throw bad()
   }
   let count = 0
   let nodes = 0
+  const encoder = new TextEncoder()
+  let remaining = 12 * 1024 * 1024
+  function consume(text: string) {
+    const size = encoder.encode(text).length
+    remaining -= size
+    if (size > 16384 || remaining < 0) throw bad()
+  }
   function visit(items: unknown, depth: number) {
     if (!Array.isArray(items) || depth > 32) throw bad()
     for (const item of items) {
       if (++nodes > 25000 || !object(item) || Object.keys(item).length !== 2 ||
           typeof item['title'] !== 'string' || item['title'].length > 16384) throw bad()
+      consume(item['title'])
       if ('children' in item) visit(item['children'], depth + 1)
-      else if (ravenWebLink(item['url'])) count++
+      else if (typeof item['url'] === 'string' && ravenWebLink(item['url'])) {
+        consume(item['url'])
+        count++
+      }
       else throw bad()
     }
   }
   for (const key of ['bar', 'other', 'mobile']) visit(input['bookmarks'][key], 0)
-  return {backup: input as unknown as RavenBackup, count}
+  return {backup: input as unknown as RavenBackup, count, folders: nodes - count}
 }
 
 function ravenCount(n: number, noun: string) {
   return String(n) + ' ' + noun + (n === 1 ? '' : 's')
+}
+
+async function ravenExtras() {
+  const extras: RavenExtras = {}
+  const unavailable: string[] = []
+  for (const key of ['home', 'translation'] as const) {
+    const result = await sendWithPromise<{ok: boolean, value?: unknown}>('ravenTransferPortable', key)
+    if (!result.ok) unavailable.push(key)
+    else if (result.value !== undefined) Object.assign(extras, {[key]: result.value})
+  }
+  return {extras, unavailable}
+}
+
+function ravenDescribe(key: string) {
+  const label = key.replace(/^raven\./, '').replace(/[._]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+async function ravenPlan(backup: RavenBackup) {
+  const tree = await sendWithPromise<RavenTransfer>('ravenTransferBookmarks', backup.bookmarks, true)
+  if (tree.error || typeof tree.added !== 'number') {
+    throw new Error((tree.error || 'Unable to check bookmarks.') + ' No changes were made.')
+  }
+  const {settings, nativeKeys} = await ravenReadOptions()
+  const {extras, unavailable} = backup.extras ? await ravenExtras() : {extras: {} as RavenExtras, unavailable: [] as string[]}
+  const changes: string[] = []
+  const skipped: string[] = []
+  const updates: RavenExtras = {}
+  for (const [key, value] of Object.entries(backup.settings)) {
+    if (!Object.hasOwn(settings, key)) skipped.push(ravenDescribe(key))
+    else if (value !== settings[key]) changes.push(ravenDescribe(key) + ' → ' + String(value))
+  }
+  const home = backup.extras?.home
+  if (home && JSON.stringify(home) !== JSON.stringify(extras.home)) {
+    if (unavailable.includes('home')) skipped.push('Home shortcuts')
+    else {
+      updates.home = home
+      changes.push('Replace Home shortcuts with ' + ravenCount(home.length, 'link'))
+    }
+  }
+  const translation = backup.extras?.translation
+  if (translation) {
+    for (const key of ['target', 'offers', 'oneClick'] as const) {
+      const value = translation[key]
+      if (value === undefined || value === extras.translation?.[key]) continue
+      const name = ravenDescribe('translation.' + key)
+      if (unavailable.includes('translation')) skipped.push(name)
+      else {
+        updates.translation = {...updates.translation, [key]: value}
+        changes.push(name + ' → ' + String(value))
+      }
+    }
+  }
+  return {tree, settings, nativeKeys, updates, changes, skipped}
 }
 
 function mountRavenBackup(ui: SettingsUiElement) {
@@ -681,19 +781,41 @@ function mountRavenBackup(ui: SettingsUiElement) {
   file.hidden = true
   const info = make('details', dialog)
   make('summary', info, 'What’s included?')
-  make('p', info, 'Web bookmarks and folders, tab and toolbar preferences, zoom, fonts, languages, accessibility, performance and selected privacy settings. Device paths, extensions, managed settings, site permissions, passwords, cookies, history and login sessions stay on this device.')
+  make('p', info, 'Web bookmarks and folders, custom Home shortcuts, translation choices, tab and toolbar preferences, zoom, fonts, languages, accessibility, performance and selected privacy settings. Device paths, extensions, managed settings, site permissions, passwords, cookies, history and login sessions stay on this device.')
   make('p', dialog, 'The file is unencrypted and may contain private links. Keep it somewhere safe.', 'rvBackupNote')
   const status = make('div', dialog, '', 'rvBackupStatus')
   status.setAttribute('role', 'status')
+  const details = make('details', dialog, '', 'rvBackupChanges')
+  make('summary', details, 'Review settings')
+  const list = make('div', details)
   const actions = make('div', dialog, '', 'rvBackupActions')
   const cancel = make('button', actions, 'Cancel')
   const apply = make('button', actions, 'Restore', 'rvRestore')
   let pending: RavenBackup|undefined
   let busy = false
-  function preview(value?: RavenBackup) {
+  type Plan = Awaited<ReturnType<typeof ravenPlan>>
+  let reviewed = ''
+  function fingerprint(plan: Plan) {
+    return JSON.stringify([plan.tree, plan.updates, plan.changes, plan.skipped])
+  }
+  function preview(value?: RavenBackup, plan?: Plan) {
     pending = value
     actions.hidden = !pending
     exportButton.hidden = importButton.hidden = !!pending
+    list.replaceChildren()
+    details.hidden = true
+    reviewed = plan ? fingerprint(plan) : ''
+    if (!plan) return
+    const {tree, changes, skipped} = plan
+    message('Merge ' + ravenCount(tree.links ?? 0, 'bookmark') + ' and ' +
+        ravenCount(tree.folders ?? 0, 'folder') + '? Keep ' +
+        ravenCount(tree.matched ?? 0, 'matching item') + ' unchanged. Change ' +
+        ravenCount(changes.length, 'setting') + ' and skip ' +
+        ravenCount(skipped.length, 'unavailable setting') + '. Only restore files you trust.')
+    details.hidden = changes.length + skipped.length === 0
+    details.open = true
+    for (const name of changes) make('p', list, name)
+    for (const name of skipped) make('p', list, 'Skip ' + name)
   }
   function message(text: string, error = false) {
     status.textContent = text
@@ -728,8 +850,9 @@ function mountRavenBackup(ui: SettingsUiElement) {
     const {settings} = await ravenReadOptions()
     const result = await sendWithPromise<RavenTransfer>('ravenTransferBookmarks')
     if (!result.bookmarks) throw new Error(result.error || 'Unable to read bookmarks.')
-    const {backup, count} = ravenValidate({
-      format: 'raven-profile', version: 1, settings, bookmarks: result.bookmarks,
+    const {extras, unavailable} = await ravenExtras()
+    const {backup, count, folders} = ravenValidate({
+      format: 'raven-profile', version: 2, settings, bookmarks: result.bookmarks, extras,
     })
     const blob = new Blob([JSON.stringify(backup)], {type: 'application/json'})
     if (blob.size > ravenMaxBytes) throw new Error('This backup exceeds the 16 MB limit.')
@@ -738,8 +861,11 @@ function mountRavenBackup(ui: SettingsUiElement) {
     link.download = 'Raven-profile-' + new Date().toISOString().slice(0, 10) + '.json'
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-    message('Download requested for ' + ravenCount(count, 'bookmark') + ' and ' +
-        ravenCount(Object.keys(settings).length, 'setting') + '.' +
+    message('Download requested for ' + ravenCount(count, 'bookmark') + ', ' +
+        ravenCount(folders, 'folder') + ' and ' +
+        ravenCount(Object.keys(settings).length + Number(!!extras.home) +
+            Object.keys(extras.translation ?? {}).length, 'setting') + '.' +
+        (unavailable.length ? ' Could not read ' + unavailable.join(' or ') + ' preferences.' : '') +
         (result.skipped ? ' Skipped ' + result.skipped + ' unsupported links.' : ''))
   })
   importButton.onclick = () => { file.value = ''; file.click() }
@@ -752,27 +878,28 @@ function mountRavenBackup(ui: SettingsUiElement) {
     const source = await selection.text()
     let parsed: unknown
     try { parsed = JSON.parse(source) } catch { throw new Error('This file is not valid JSON.') }
-    const {backup, count} = ravenValidate(parsed)
-    const {settings} = await ravenReadOptions()
-    const changes = Object.entries(backup.settings).filter(([key, value]) =>
-        Object.hasOwn(settings, key) && value !== settings[key]).length
-    message('Merge ' + ravenCount(count, 'bookmark') + ' and change ' +
-        ravenCount(changes, 'setting') + '? Existing bookmarks stay in place. Only restore files you trust.')
-    preview(backup)
+    const {backup} = ravenValidate(parsed)
+    preview(backup, await ravenPlan(backup))
   })
   apply.onclick = () => void perform(async () => {
     const backup = pending
     if (!backup) return
     message('Restoring profile…')
-    const {settings, nativeKeys} = await ravenReadOptions()
+    const plan = await ravenPlan(backup)
+    if (reviewed !== fingerprint(plan)) {
+      preview(backup, plan)
+      message('Your profile changed. Review the updated counts before restoring. ' + status.textContent)
+      return
+    }
+    const {settings, nativeKeys} = plan
     const result = await sendWithPromise<RavenTransfer>('ravenTransferBookmarks', backup.bookmarks)
     if (result.error || typeof result.added !== 'number') {
       throw new Error(result.error || 'Unable to restore bookmarks.')
     }
     let changed = 0
-    let skipped = 0
+    let skipped = plan.skipped.length
     for (const [key, value] of Object.entries(backup.settings)) {
-      if (value === settings[key]) continue
+      if (!Object.hasOwn(settings, key) || value === settings[key]) continue
       const nativeKey = nativeKeys.get(key)
       try {
         if (key === 'defaultZoom' && typeof value === 'number') {
@@ -784,6 +911,16 @@ function mountRavenBackup(ui: SettingsUiElement) {
         changed++
       } catch {
         skipped++
+      }
+    }
+    for (const [key, value] of Object.entries(plan.updates)) {
+      const count = key === 'home' ? 1 : Object.keys(value).length
+      try {
+        const reply = await sendWithPromise<{ok: boolean}>('ravenTransferPortable', key, value)
+        if (reply.ok) changed += count
+        else skipped += count
+      } catch {
+        skipped += count
       }
     }
     preview()

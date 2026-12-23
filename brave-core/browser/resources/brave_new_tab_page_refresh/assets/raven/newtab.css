@@ -488,10 +488,54 @@
   inset-inline-end: -.55em;
   translate: 0 -50%;
 }
-#root #raven-cards .ntp-widget leo-button[slot='anchor-content'] {
+#root #raven-cards .raven-widget-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  min-width: 32px;
+  min-height: 32px;
+  cursor: pointer;
+  border-radius: 9px;
   opacity: .88;
   --leo-icon-size: clamp(18px, 1.3vw, 36px);
   --leo-icon-color: var(--lavender);
+}
+#root #raven-cards .raven-widget-trigger:hover { background: #ffffff1a; }
+#root #raven-cards .raven-menu-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Narrow windows and zoomed layouts can be smaller than the native news card. */
+@media (max-width: 720px) {
+  #root .news-feed {
+    box-sizing: border-box;
+    max-width: min(100%, calc(100vw - 48px));
+    padding-inline: clamp(12px, 4vw, 28px);
+    overflow-wrap: anywhere;
+  }
+  /* Once news is enabled its empty side columns still reserve two gaps.
+     Let the articles fill a single track while the mobile toolbar is fixed. */
+  #root div:has(> .brave-news-sidebar) {
+    width: min(100%, 540px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #root .brave-news-sidebar {
+    display: none;
+  }
+  #root .brave-news-sidebar + div {
+    min-width: 0;
+  }
+  #root .brave-news-sidebar + div > .news-feed {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 0;
+  }
 }
 #root #raven-cards .data {
   color: #e2e0f2;

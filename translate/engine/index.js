@@ -16,6 +16,34 @@ export function supportedPairs() {
   return languages.flatMap(from => languages.filter(to => from !== to).map(to => [from, to]))
 }
 
+// Count the manifest size of cached files without loading their bodies.
+// Both directions share some assets, so count each URL only once.
+export async function localPacks(remove) {
+  const registry = new Map()
+  for (const [pair, files] of Object.entries(packs)) {
+    const code = pair.split('/').find(c => c !== 'en')
+    for (const [file, size] of files) {
+      const url = origin + file
+      if (!registry.has(url)) registry.set(url, {code, size})
+      else if (registry.get(url).code !== code) throw Error('Shared model needs review.')
+    }
+  }
+  if (remove !== undefined && (remove === 'en' || !languages.includes(remove))) {
+    throw Error('Unknown language pack.')
+  }
+  if (!await caches.has(cacheName)) return {}
+  const cache = await caches.open(cacheName)
+  const bytes = {}
+  for (const request of await cache.keys()) {
+    const entry = registry.get(request.url)
+    if (!entry) continue
+    const {code, size} = entry
+    if (code === remove && await cache.delete(request)) continue
+    bytes[code] = (bytes[code] || 0) + size
+  }
+  return bytes
+}
+
 // Cache only raw, verified model binaries. Never persist text, translations or
 // page URLs. Both cache hits and downloads must match the build-time manifest.
 async function readAsset(response, size, hash, tick, signal) {

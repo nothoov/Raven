@@ -23,7 +23,7 @@ export function NewsWidget() {
   const braveNews = useBraveNews()
   return (
     <div className='raven-news' data-css-scope={style.scope}>
-      <WidgetMenu>
+      <WidgetMenu label={getString(S.NEW_TAB_NEWS_WIDGET_TITLE)}>
         {braveNews.isOptInPrefEnabled && (
           <leo-menu-item onClick={() => braveNews.setCustomizePage('news')}>
             <Icon name='tune' />

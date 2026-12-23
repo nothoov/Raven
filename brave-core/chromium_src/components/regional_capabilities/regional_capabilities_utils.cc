@@ -119,7 +119,6 @@ constexpr TemplateURLPrepopulateData::BravePrepopulatedEngineID
 constexpr TemplateURLPrepopulateData::BravePrepopulatedEngineID
     kBraveEnginesKR[] = {
         TemplateURLPrepopulateData::PREPOPULATED_ENGINE_ID_GOOGLE,
-        TemplateURLPrepopulateData::PREPOPULATED_ENGINE_ID_DUCKDUCKGO,
         TemplateURLPrepopulateData::PREPOPULATED_ENGINE_ID_NAVER,
         TemplateURLPrepopulateData::PREPOPULATED_ENGINE_ID_DAUM,
 };

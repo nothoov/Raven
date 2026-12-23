@@ -106,9 +106,21 @@ void ShowPrimaryPrompt(PrimaryWindow browser, bool can_pin) {
     return;
   }
 
-  const bool german = g_browser_process->GetApplicationLocale().starts_with("de");
-  const auto* title = german ? u"Raven als Standardbrowser?"
-                             : u"Make Raven your primary browser?";
+  const auto local = [](const char16_t* en, const char16_t* de,
+                        const char16_t* es, const char16_t* fr,
+                        const char16_t* ar) {
+    const auto& locale = g_browser_process->GetApplicationLocale();
+    if (locale.starts_with("de")) return de;
+    if (locale.starts_with("es")) return es;
+    if (locale.starts_with("fr")) return fr;
+    if (locale.starts_with("ar")) return ar;
+    return en;
+  };
+  const auto* title = local(
+      u"Make Raven your primary browser?", u"Raven als Standardbrowser?",
+      u"¿Usar Raven como navegador predeterminado?",
+      u"Définir Raven comme navigateur par défaut ?",
+      u"هل تريد جعل Raven متصفحك الافتراضي؟");
   auto dialog = std::make_unique<views::DialogDelegate>();
   dialog->SetAccessibleTitle(title);
   dialog->SetShowTitle(false);
@@ -120,10 +132,11 @@ void ShowPrimaryPrompt(PrimaryWindow browser, bool can_pin) {
   dialog->set_margins(gfx::Insets());
   dialog->SetDefaultButton(static_cast<int>(ui::mojom::DialogButton::kNone));
   dialog->SetButtonLabel(ui::mojom::DialogButton::kOk,
-                         german ? u"Als Standardbrowser festlegen"
-                                : u"Set as primary browser");
+      local(u"Set as primary browser", u"Als Standardbrowser festlegen",
+            u"Establecer como predeterminado", u"Définir par défaut",
+            u"تعيين كمتصفح افتراضي"));
   dialog->SetButtonLabel(ui::mojom::DialogButton::kCancel,
-                         german ? u"Jetzt nicht" : u"Not now");
+      local(u"Not now", u"Jetzt nicht", u"Ahora no", u"Pas maintenant", u"ليس الآن"));
   dialog->SetButtonStyle(ui::mojom::DialogButton::kOk, ui::ButtonStyle::kProminent);
   auto* body = dialog->SetContentsView(std::make_unique<views::View>());
   body->SetLayoutManager(std::make_unique<views::BoxLayout>(
@@ -144,15 +157,16 @@ void ShowPrimaryPrompt(PrimaryWindow browser, bool can_pin) {
   heading->SetFontList(heading->font_list().DeriveWithSizeDelta(6)
                            .DeriveWithWeight(gfx::Font::Weight::SEMIBOLD));
   heading->SetMultiLine(true);
-  heading->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+  heading->SetHorizontalAlignment(gfx::ALIGN_TO_HEAD);
   auto* message = copy->AddChildView(std::make_unique<views::Label>(
-      german ? u"Wähle Raven in den Windows-Einstellungen, um Links aus "
-               u"anderen Apps hier zu öffnen."
-             : u"Choose Raven in Windows Settings to open links from "
-               u"other apps here."));
+      local(u"Choose Raven in Windows Settings to open links from other apps here.",
+            u"Wähle Raven in den Windows-Einstellungen, um Links aus anderen Apps hier zu öffnen.",
+            u"Elige Raven en Configuración de Windows para abrir aquí los enlaces de otras aplicaciones.",
+            u"Choisissez Raven dans les paramètres Windows pour y ouvrir les liens des autres applications.",
+            u"اختر Raven في إعدادات Windows لفتح روابط التطبيقات الأخرى هنا.")));
   message->SetEnabledColor(ui::kColorLabelForegroundSecondary);
   message->SetMultiLine(true);
-  message->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+  message->SetHorizontalAlignment(gfx::ALIGN_TO_HEAD);
   auto* options = body->AddChildView(std::make_unique<views::View>());
   options->SetBackground(views::CreateRoundedRectBackground(
       ui::kColorSubtleEmphasisBackground, 12));
@@ -161,11 +175,15 @@ void ShowPrimaryPrompt(PrimaryWindow browser, bool can_pin) {
   views::Checkbox* pin = nullptr;
   if (can_pin) {
     pin = options->AddChildView(std::make_unique<views::Checkbox>(
-        german ? u"Raven an die Taskleiste anheften" : u"Pin Raven to the taskbar"));
+        local(u"Pin Raven to the taskbar", u"Raven an die Taskleiste anheften",
+              u"Anclar Raven a la barra de tareas", u"Épingler Raven à la barre des tâches",
+              u"تثبيت Raven على شريط المهام")));
+    pin->SetMultiLine(true);
   }
   auto* dismiss = options->AddChildView(std::make_unique<views::Checkbox>(
-      german ? u"Diese Nachricht nicht mehr anzeigen"
-             : u"Don't show this message again"));
+      local(u"Don't show this message again", u"Diese Nachricht nicht mehr anzeigen",
+            u"No volver a mostrar este mensaje", u"Ne plus afficher ce message",
+            u"عدم إظهار هذه الرسالة مجددًا")));
   dismiss->SetMultiLine(true);
 
   // The callback and its controls have the same dialog lifetime. Never
