@@ -1,0 +1,100 @@
+name: Update stable downloads
+
+on:
+  release:
+    types: [published, released, edited]
+  workflow_dispatch:
+  # Catch uploads completed after publication and releases created by another workflow.
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: raven-stable-readme
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'nothoov/Raven' && (github.event_name != 'release' || (!github.event.release.draft && !github.event.release.prerelease))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Update the badge and Windows x64 links on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Give the publisher time to finish uploading assets and pushing its release notes.
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then sleep 90; fi
+          node <<'NODE'
+          const {execFileSync} = require('node:child_process');
+          const {verify, createPublicKey} = require('node:crypto');
+          const repo = 'nothoov/Raven';
+          const base = 'https://github.com/' + repo + '/releases';
+          function api(path, data) {
+            const args = ['api', 'repos/' + repo + '/' + path];
+            if (data) args.push('--method', 'PUT', '--input', '-');
+            return JSON.parse(execFileSync('gh', args, {
+              encoding: 'utf8', input: data && JSON.stringify(data), maxBuffer: 16 * 1024 * 1024
+            }));
+          }
+
+          // The Latest endpoint must stay on the 1.101.65 transition for older clients.
+          const versions = new Intl.Collator('en', {numeric: true});
+          const releases = api('releases?per_page=100')
+            .filter(r => !r.draft && !r.prerelease && /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(r.tag_name))
+            .sort((a, b) => versions.compare(b.tag_name, a.tag_name));
+          const release = releases[0];
+          if (!release) throw new Error('No stable release found');
+          const tag = release.tag_name, version = tag.slice(1);
+          const name = 'Raven-' + version + '-Setup-x64.exe';
+          const asset = release.assets.find(a => a.name === name && a.state === 'uploaded');
+          if (!asset || asset.browser_download_url !== base + '/download/' + tag + '/' + name ||
+              !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > 768 * 1024 * 1024 ||
+              !/^sha256:[0-9a-f]{64}$/.test(asset.digest)) {
+            throw new Error('Missing or incomplete Windows x64 installer for ' + tag);
+          }
+
+          // Verify the same signed metadata as Raven, without downloading or running Setup.
+          const point = Buffer.from('04c110d184601cb6b94816b118035875bb83e1dad309e89365742441c289b2aeced205d893814b675e7a8c599115d66dcfc3696328c4d0e69137bc1fcf0b95bbd6', 'hex');
+          const key = createPublicKey({format: 'jwk', key: {
+            kty: 'EC', crv: 'P-256', x: point.subarray(1, 33).toString('base64url'),
+            y: point.subarray(33).toString('base64url')
+          }});
+          const parts = (release.body || '').split('<!-- raven-update-v1:');
+          const signature = parts.length === 2 && /^([0-9a-f]{128}) -->/.exec(parts[1]);
+          const payload = ['raven-update-v1', version, name, asset.size, asset.digest.slice(7), ''].join('\n');
+          if (!signature || !verify('sha256', Buffer.from(payload), {key, dsaEncoding: 'ieee-p1363'},
+                                    Buffer.from(signature[1], 'hex'))) {
+            throw new Error('Raven update signature verification failed for ' + tag);
+          }
+
+          const doc = api('contents/README.md?ref=main');
+          const original = Buffer.from(doc.content, 'base64').toString('utf8');
+          let text = original;
+          function update(pattern, count) {
+            const matches = text.match(pattern);
+            if (!matches || matches.length !== 1) throw new Error('Expected one section matching ' + pattern);
+            const section = matches[0];
+            const values = section.match(/\d+\.\d+\.\d+/g) || [];
+            if (values.length !== count || values.some(v => versions.compare(v, version) > 0))
+              throw new Error('Unexpected README format or version rollback');
+            text = text.replace(section, section.replace(/\d+\.\d+\.\d+/g, version));
+          }
+          update(/<a href="https:\/\/github\.com\/nothoov\/Raven\/releases\/tag\/v[^"]+"><img src="https:\/\/img\.shields\.io\/badge\/Latest%20Stable-[^"]+" alt="Latest Stable [^"]+"><\/a>/g, 3);
+          update(/<strong><a href="https:\/\/github\.com\/nothoov\/Raven\/releases\/download\/v[^"]+">Download Raven [^<]+<\/a><\/strong>/g, 3);
+          update(/\[Raven-[\d.]+-Setup-x64\.exe\]\(https:\/\/github\.com\/nothoov\/Raven\/releases\/download\/v[^)]+\)/g, 3);
+          if (text.split(asset.browser_download_url).length !== 3 || !text.includes(base + '/tag/' + tag + '"'))
+            throw new Error('Unexpected release URLs');
+          if (text === original) {
+            console.log('README already points to ' + tag);
+          } else {
+            const result = api('contents/README.md', {
+              branch: 'main', sha: doc.sha, message: 'Update Raven download links to ' + tag,
+              content: Buffer.from(text).toString('base64')
+            });
+            console.log('Updated README for ' + tag + ' in ' + result.commit.sha);
+          }
+          NODE
