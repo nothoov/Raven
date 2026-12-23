@@ -1,6 +1,10 @@
 <p align="center"><img src="images/raven.png" width="76" alt=""></p>
 <h1 align="center">Raven for Windows</h1>
 
+<p align="center">
+  <a href="https://github.com/nothoov/Raven/releases/tag/v1.101.67"><img src="https://img.shields.io/badge/Latest%20Stable-1.101.67-7256C9?style=flat&amp;labelColor=232239" alt="Latest Stable — 1.101.67"></a>
+</p>
+
 <p align="center">A browser with a floating music player, built-in ad and tracker blocking, and on-device page translation.</p>
 
 <p align="center">
